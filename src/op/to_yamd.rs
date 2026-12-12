@@ -796,6 +796,47 @@ mod tests {
     }
 
     #[test]
+    fn blank_line_runs() {
+        fn p(s: &str) -> YamdNodes {
+            Paragraph::new(vec![String::from(s).into()]).into()
+        }
+        fn list(item: &str) -> YamdNodes {
+            List::new(
+                ListTypes::Unordered,
+                0,
+                vec![ListItem::new(vec![String::from(item).into()], None)],
+            )
+            .into()
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("a\n\n\nb", vec![p("a"), p("\nb")]),
+            ("a\n\n\n\nb", vec![p("a"), p("b")]),
+            (
+                "# h\n\n\nx",
+                vec![
+                    Heading::new(1, vec![String::from("h").into()]).into(),
+                    p("\nx"),
+                ],
+            ),
+            ("- a\n\n\n- b", vec![list("a"), p("\n- b")]),
+            ("\nx", vec![p("\nx")]),
+            (
+                "```\nx\n```\n\n\ny",
+                vec![Code::new(None, "x").into(), p("\ny")],
+            ),
+            (
+                "{% T\na\n\n\nb\n%}",
+                vec![Collapsible::new("T", vec![p("a"), p("\nb")]).into()],
+            ),
+            ("!!\n\nx\n!!", vec![p("!!"), p("x\n!!")]),
+            ("a\n", vec![p("a\n")]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn code_span_and_emphasis() {
         let input = "`code` *em*";
         let ops = parse(input);
