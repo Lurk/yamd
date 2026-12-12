@@ -1,7 +1,7 @@
 use yamd::deserialize;
 use yamd::nodes::{
     Bold, BoldNodes, Code, CodeSpan, Collapsible, Heading, HeadingNodes, Highlight, Italic, List,
-    ListItem, ListTypes, Paragraph, ParagraphNodes, ThematicBreak, Yamd, YamdNodes,
+    ListItem, ListTypes, Metadata, Paragraph, ParagraphNodes, ThematicBreak, Yamd, YamdNodes,
 };
 
 fn round_trip(yamd: &Yamd) {
@@ -189,7 +189,7 @@ fn consecutive_special_chars() {
 #[test]
 fn metadata_round_trip() {
     let yamd = Yamd::new(
-        Some("key: value\ntitle: test".to_string()),
+        Some(Metadata::new(None, "key: value\ntitle: test")),
         vec![Paragraph::new(vec![ParagraphNodes::from("body".to_string())]).into()],
     );
     round_trip(&yamd);
@@ -198,7 +198,25 @@ fn metadata_round_trip() {
 #[test]
 fn metadata_with_triple_dash() {
     let yamd = Yamd::new(
-        Some("key: ---value".to_string()),
+        Some(Metadata::new(None, "key: ---value")),
+        vec![Paragraph::new(vec![ParagraphNodes::from("body".to_string())]).into()],
+    );
+    round_trip(&yamd);
+}
+
+#[test]
+fn metadata_lang_with_leading_dash_round_trip() {
+    let yamd = Yamd::new(
+        Some(Metadata::new(Some("-x".into()), "a")),
+        vec![Paragraph::new(vec![ParagraphNodes::from("body".to_string())]).into()],
+    );
+    round_trip(&yamd);
+}
+
+#[test]
+fn metadata_lang_with_spaces_and_backslash_round_trip() {
+    let yamd = Yamd::new(
+        Some(Metadata::new(Some(" a\\b ".into()), "k")),
         vec![Paragraph::new(vec![ParagraphNodes::from("body".to_string())]).into()],
     );
     round_trip(&yamd);
@@ -213,9 +231,18 @@ fn code_with_surrounding_blank_lines_round_trip() {
 }
 
 #[test]
+fn metadata_with_surrounding_blank_lines_round_trip() {
+    let yamd = Yamd::new(
+        Some(Metadata::new(None, "\nk: v\n")),
+        vec![Paragraph::new(vec![ParagraphNodes::from("body".to_string())]).into()],
+    );
+    round_trip(&yamd);
+}
+
+#[test]
 fn full_document_round_trip() {
     let yamd = Yamd::new(
-        Some("title: test".to_string()),
+        Some(Metadata::new(None, "title: test")),
         vec![
             Heading::new(1, vec![HeadingNodes::from("Title".to_string())]).into(),
             Paragraph::new(vec![

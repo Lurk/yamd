@@ -2,8 +2,8 @@ use proptest::prelude::*;
 use yamd::deserialize;
 use yamd::nodes::{
     Anchor, Bold, BoldNodes, Code, CodeSpan, Collapsible, Embed, Emphasis, Heading, HeadingNodes,
-    Highlight, Image, Images, Italic, List, ListItem, ListTypes, Paragraph, ParagraphNodes,
-    Strikethrough, ThematicBreak, Yamd, YamdNodes,
+    Highlight, Image, Images, Italic, List, ListItem, ListTypes, Metadata, Paragraph,
+    ParagraphNodes, Strikethrough, ThematicBreak, Yamd, YamdNodes,
 };
 
 fn arb_text() -> impl Strategy<Value = String> {
@@ -352,13 +352,17 @@ fn arb_yamd_node() -> impl Strategy<Value = YamdNodes> {
     ]
 }
 
+fn arb_metadata() -> impl Strategy<Value = Metadata> {
+    (
+        proptest::option::of("[a-z \\\\-][a-z0-9+#. \\\\-]{0,9}"),
+        "[a-zA-Z0-9: \n]{0,30}",
+    )
+        .prop_map(|(lang, body)| Metadata::new(lang, body))
+}
+
 fn arb_yamd() -> impl Strategy<Value = Yamd> {
     (
-        proptest::option::of(
-            "[a-zA-Z0-9: ]{1,30}".prop_filter("metadata must have non-whitespace", |s| {
-                !s.trim().is_empty()
-            }),
-        ),
+        proptest::option::of(arb_metadata()),
         prop::collection::vec(arb_yamd_node(), 1..=5),
     )
         .prop_map(|(metadata, body)| Yamd::new(metadata, body))

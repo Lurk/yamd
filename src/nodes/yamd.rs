@@ -4,8 +4,8 @@ use std::fmt::Display;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Code, Collapsible, Embed, Heading, Highlight, Image, Images, List, Paragraph, ThematicBreak,
-    paragraph::escape_leading_block_marker,
+    Code, Collapsible, Embed, Heading, Highlight, Image, Images, List, Metadata, Paragraph,
+    ThematicBreak, paragraph::escape_leading_block_marker,
 };
 
 #[derive(Debug, PartialEq, Clone, Eq)]
@@ -103,23 +103,8 @@ impl Display for YamdNodes {
 
 /// # Yamd
 ///
-/// [Metadata](Yamd::metadata) is optional Frontmatter.
-///
-/// Can be only in the beginning of the document surrounded by [Minus](type@crate::lexer::TokenKind::Minus)
-/// of length 3 followed by [EOL](type@crate::lexer::TokenKind::Eol) and [EOL](type@crate::lexer::TokenKind::Eol)
-/// followed by [Minus](type@crate::lexer::TokenKind::Minus) of length 3. Can contain any string that is
-/// parsable by the consumer.
-///
-/// For example toml:
-///
-/// ```text
-/// ---
-/// title: "Yamd"
-/// tags:
-/// - software
-/// - rust
-/// ---
-/// ```
+/// [Metadata](Yamd::metadata) is optional frontmatter. It can have a language tag. See
+/// [`Metadata`] for the syntax.
 ///
 /// [Body](Yamd::body) can contain one or more:
 ///
@@ -252,13 +237,12 @@ impl Display for YamdNodes {
 #[derive(Debug, PartialEq, Default, Eq, Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Yamd {
-    pub metadata: Option<String>,
+    pub metadata: Option<Metadata>,
     pub body: Vec<YamdNodes>,
 }
 
 impl Yamd {
-    pub fn new(metadata: Option<String>, body: Vec<YamdNodes>) -> Self {
-        let metadata = metadata.map(|m| m.trim_matches('\n').to_owned());
+    pub fn new(metadata: Option<Metadata>, body: Vec<YamdNodes>) -> Self {
         Self { metadata, body }
     }
 }
@@ -275,10 +259,7 @@ impl Display for Yamd {
             .collect::<Vec<_>>()
             .join("\n\n");
         match &self.metadata {
-            Some(metadata) => {
-                let sep = if metadata.ends_with('\n') { "" } else { "\n" };
-                write!(f, "---\n{}{}---\n\n{}", metadata, sep, body)
-            }
+            Some(metadata) => write!(f, "{}\n\n{}", metadata, body),
             None => write!(f, "{}", body),
         }
     }
@@ -288,13 +269,13 @@ impl Display for Yamd {
 mod tests {
     use crate::nodes::{
         Code, Collapsible, Embed, Heading, Highlight, Image, Images, List, ListItem, ListTypes,
-        Paragraph, ThematicBreak, Yamd, YamdNodes,
+        Metadata, Paragraph, ThematicBreak, Yamd, YamdNodes,
     };
 
     #[test]
     fn test_yamd() {
         let yamd = Yamd::new(
-            Some("title: \"Yamd\"\n".to_string()),
+            Some(Metadata::new(None, "title: \"Yamd\"")),
             vec![
                 Paragraph::new(vec!["paragraph".to_string().into()]).into(),
                 Highlight::new(
@@ -352,7 +333,7 @@ mod tests {
 
     #[test]
     fn test_yamd_with_empty_metadata() {
-        let yamd = Yamd::new(Some("".to_string()), vec![]);
+        let yamd = Yamd::new(Some(Metadata::new(None, "")), vec![]);
 
         assert_eq!(yamd.to_string(), "---\n\n---\n\n");
     }

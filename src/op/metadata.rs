@@ -1,6 +1,6 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{Node, Op, Parser},
+    op::{Node, Parser, fenced::fenced},
 };
 
 fn is_three_dashes(t: &Token) -> bool {
@@ -8,31 +8,35 @@ fn is_three_dashes(t: &Token) -> bool {
 }
 
 pub fn metadata(p: &mut Parser) -> bool {
-    let start = p.pos;
-    let Some(start_range) = p.eat(is_three_dashes) else {
-        return false;
-    };
-
-    let Some((body_range, end_range)) = p.eat_until(is_three_dashes) else {
-        p.pos = start;
-        return false;
-    };
-
-    let start_content = p.span(start_range);
-    let body_content = p.span(body_range);
-    let end_content = p.span(end_range);
-    p.ops.push(Op::new_start(Node::Metadata, start_content));
-    p.ops.push(Op::new_value(body_content));
-    p.ops.push(Op::new_end(Node::Metadata, end_content));
-    true
+    fenced(p, Node::Metadata, is_three_dashes)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::{
         lexer::{Token, TokenKind},
-        op::{Node, Op, metadata::metadata},
+        op::{Content, Node, Op, OpKind, metadata::metadata},
     };
+
+    #[test]
+    fn tagged() {
+        let input = "---toml\nk\n---";
+        let mut p = input.into();
+        assert!(metadata(&mut p));
+        let kinds: Vec<&OpKind> = p.ops.iter().map(|o| &o.kind).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                &OpKind::Start(Node::Metadata),
+                &OpKind::Start(Node::Modifier),
+                &OpKind::Value,
+                &OpKind::End(Node::Modifier),
+                &OpKind::Value,
+                &OpKind::End(Node::Metadata),
+            ]
+        );
+        assert_eq!(p.ops[2].content.as_str(input), "toml");
+    }
 
     #[test]
     fn happy_path() {
@@ -41,9 +45,9 @@ mod tests {
         assert_eq!(
             p.ops,
             vec![
-                Op::new_start(Node::Metadata, p.span(0..1)),
-                Op::new_value(p.span(1..4)),
-                Op::new_end(Node::Metadata, p.span(4..5)),
+                Op::new_start(Node::Metadata, Content::span(0..4)),
+                Op::new_value(Content::span(4..11)),
+                Op::new_end(Node::Metadata, Content::span(11..15)),
             ]
         );
     }
@@ -66,9 +70,9 @@ mod tests {
         assert_eq!(
             p.ops,
             vec![
-                Op::new_start(Node::Metadata, p.span(0..1)),
-                Op::new_value(p.span(1..2)),
-                Op::new_end(Node::Metadata, p.span(2..3)),
+                Op::new_start(Node::Metadata, Content::span(0..4)),
+                Op::new_value(Content::span(4..4)),
+                Op::new_end(Node::Metadata, Content::span(4..7)),
             ],
         );
     }

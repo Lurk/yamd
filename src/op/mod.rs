@@ -417,7 +417,7 @@ end
         let ops = parse(input);
 
         assert_eq!(ops[0].kind, OpKind::Start(Node::Metadata));
-        assert_eq!(ops[1].content.as_str(input), "\nkey: v\n");
+        assert_eq!(ops[1].content.as_str(input), "key: v");
     }
 
     #[test]
