@@ -411,6 +411,15 @@ end
     }
 
     #[test]
+    fn metadata_after_bom() {
+        let input = "\u{FEFF}---\nkey: v\n---\n\nbody";
+        let ops = parse(input);
+
+        assert_eq!(ops[0].kind, OpKind::Start(Node::Metadata));
+        assert_eq!(ops[1].content.as_str(input), "\nkey: v\n");
+    }
+
+    #[test]
     fn document_wraps_body() {
         let ops = parse(TEST_CASE);
 

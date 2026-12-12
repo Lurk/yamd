@@ -41,8 +41,13 @@ pub struct Lexer<'input> {
 impl<'input> Lexer<'input> {
     /// Creates a new lexer instance.
     pub fn new(input: &'input str) -> Self {
+        let pos = if input.starts_with('\u{FEFF}') {
+            '\u{FEFF}'.len_utf8()
+        } else {
+            0
+        };
         Self {
-            pos: 0,
+            pos,
             at_line_start: true,
             input: input.as_bytes(),
             escaped: 0,
@@ -213,6 +218,25 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use crate::lexer::{Lexer, Token, TokenKind, build_reserved_table};
+
+    #[test]
+    fn leading_bom_is_skipped() {
+        let tokens: Vec<Token> = Lexer::new("\u{FEFF}# a").collect();
+        assert_eq!(tokens[0], Token::new(TokenKind::Hash, 3..4, true));
+    }
+
+    #[test]
+    fn bom_only_input_has_no_tokens() {
+        assert_eq!(Lexer::new("\u{FEFF}").count(), 0);
+    }
+
+    #[test]
+    fn bom_not_at_start_is_literal() {
+        assert_eq!(
+            Lexer::new("a\u{FEFF}").collect::<Vec<_>>(),
+            vec![Token::new(TokenKind::Literal, 0..4, true)],
+        );
+    }
 
     #[test]
     fn left_square_bracket() {
