@@ -205,6 +205,14 @@ fn metadata_with_triple_dash() {
 }
 
 #[test]
+fn code_with_surrounding_blank_lines_round_trip() {
+    round_trip(&Yamd::new(
+        None,
+        vec![Code::new(Some("rust".into()), "\nfn main() {}\n").into()],
+    ));
+}
+
+#[test]
 fn full_document_round_trip() {
     let yamd = Yamd::new(
         Some("title: test".to_string()),
@@ -217,7 +225,7 @@ fn full_document_round_trip() {
                 ParagraphNodes::from(Italic::new("italic")),
             ])
             .into(),
-            Code::new("rust", "fn main() {}").into(),
+            Code::new(Some("rust".into()), "fn main() {}").into(),
             ThematicBreak::new().into(),
             List::new(
                 ListTypes::Unordered,

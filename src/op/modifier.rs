@@ -1,18 +1,11 @@
-use crate::{
-    lexer::{Token, TokenKind},
-    op::{Content, Node, Op, Parser},
-};
-
-fn is_eol_or_terminator(t: &Token) -> bool {
-    t.kind == TokenKind::Eol || t.kind == TokenKind::Terminator
-}
+use crate::op::{Content, Node, Op, Parser, parser::eol_or_terminator};
 
 pub fn modifier(p: &mut Parser) -> bool {
     if p.peek().is_some_and(|(_, t)| t.is_line_start) {
         return false;
     }
 
-    let Some((body_range, end_range)) = p.eat_until(is_eol_or_terminator) else {
+    let Some((body_range, end_range)) = p.eat_until(eol_or_terminator) else {
         return false;
     };
 

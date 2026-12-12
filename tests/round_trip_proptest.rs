@@ -89,6 +89,10 @@ fn arb_block_text() -> impl Strategy<Value = String> {
     })
 }
 
+fn arb_fenced_text() -> impl Strategy<Value = String> {
+    prop_oneof![Just(String::new()), arb_text()]
+}
+
 fn arb_list_item_text() -> impl Strategy<Value = String> {
     arb_block_text().prop_filter(
         "list items cannot start with whitespace (grammar requires exactly one space after marker)",
@@ -212,11 +216,11 @@ proptest! {
 
     #[test]
     fn code_round_trip(
-        lang in arb_inline_text(),
-        code in arb_block_text()
+        lang in proptest::option::of(arb_inline_text()),
+        code in arb_fenced_text()
     ) {
         let yamd = Yamd::new(None, vec![
-            Code::new(&lang, &code).into(),
+            Code::new(lang, code).into(),
         ]);
         let serialized = yamd.to_string();
         let deserialized = deserialize(&serialized);
@@ -341,7 +345,8 @@ fn arb_yamd_node() -> impl Strategy<Value = YamdNodes> {
             2..=3
         )
         .prop_map(|v| Images::new(v).into()),
-        (arb_inline_text(), arb_block_text()).prop_map(|(l, c)| Code::new(l, c).into()),
+        (proptest::option::of(arb_inline_text()), arb_fenced_text())
+            .prop_map(|(l, c)| Code::new(l, c).into()),
         Just(ThematicBreak::new().into()),
         (arb_inline_text(), arb_block_text()).prop_map(|(k, a)| Embed::new(k, a).into()),
     ]

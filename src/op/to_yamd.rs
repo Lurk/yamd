@@ -66,7 +66,7 @@ enum Frame {
         images: Vec<Image>,
     },
     Code {
-        lang: String,
+        lang: Option<String>,
         code: String,
     },
     Modifier {
@@ -141,7 +141,7 @@ impl Frame {
             },
             Node::Images => Frame::Images { images: Vec::new() },
             Node::Code => Frame::Code {
-                lang: String::new(),
+                lang: None,
                 code: String::new(),
             },
             Node::Modifier => Frame::Modifier {
@@ -376,13 +376,12 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                         push_yamd_node(&mut stack, Images::new(images).into());
                     }
                     (Node::Code, Frame::Code { lang, code }) => {
-                        let code = code.trim_end_matches('\n').to_owned();
                         push_yamd_node(&mut stack, Code::new(lang, code).into());
                     }
                     (Node::Modifier, Frame::Modifier { text }) => {
                         let top = stack.last_mut().ok_or(UnbalancedOpStream)?;
                         match top {
-                            Frame::Code { lang, .. } => *lang = text,
+                            Frame::Code { lang, .. } => *lang = Some(text),
                             Frame::Highlight { title, .. } => *title = Some(text),
                             Frame::Collapsible { title: t, .. } => *t = text,
                             // coverage: defensive catchall; Modifier's parent is always Code, Highlight, or Collapsible
@@ -484,6 +483,7 @@ fn finish_list(stack: &mut [Frame], list: List) -> Result<(), UnbalancedOpStream
 mod tests {
     use pretty_assertions::assert_eq;
 
+    use crate::deserialize;
     use crate::nodes::*;
     use crate::op::{Content, Node, Op, UnbalancedOpStream, parse, to_yamd, try_to_yamd};
 
@@ -553,7 +553,10 @@ mod tests {
         let result = to_yamd(&ops, input);
         assert_eq!(
             result,
-            Yamd::new(None, vec![Code::new("rust", "let a=1;").into()])
+            Yamd::new(
+                None,
+                vec![Code::new(Some("rust".into()), "let a=1;").into()]
+            )
         );
     }
 
@@ -711,6 +714,27 @@ mod tests {
     }
 
     #[test]
+    fn code_body_keeps_blank_lines() {
+        let cases = [
+            ("```\nx\n```", "x"),
+            ("```\n\nx\n```", "\nx"),
+            ("```\nx\n\n```", "x\n"),
+            ("```\n```", ""),
+            ("```\r\nx\r\n```", "x"),
+            ("```\r\n\nx\n```", "\nx"),
+            ("```\n\r\nx\n```", "\r\nx"),
+            ("```rust\n\nx\n```", "\nx"),
+        ];
+        for (input, expected) in cases {
+            let body = match deserialize(input).body.as_slice() {
+                [YamdNodes::Code(c)] => c.code.clone(),
+                other => panic!("input: {input:?}, got {other:?}"),
+            };
+            assert_eq!(body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn code_span_and_emphasis() {
         let input = "`code` *em*";
         let ops = parse(input);
@@ -802,7 +826,7 @@ end"#;
                 )),
                 vec![
                     Heading::new(1, vec![String::from("hello").into()]).into(),
-                    Code::new("rust", "let a=1;").into(),
+                    Code::new(Some("rust".into()), "let a=1;").into(),
                     Paragraph::new(vec![
                         String::from("t").into(),
                         ParagraphNodes::Bold(Bold::new(vec![String::from("b").into()]))

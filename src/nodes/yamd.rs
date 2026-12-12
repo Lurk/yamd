@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn code_node() {
-        let node = YamdNodes::Code(Code::new("rust", "code"));
+        let node = YamdNodes::Code(Code::new(Some("rust".into()), "code"));
 
         assert_eq!(node.to_string(), "```rust\ncode\n```");
     }
