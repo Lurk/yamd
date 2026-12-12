@@ -125,16 +125,18 @@ impl StopCondition {
 /// Node-specific parsing functions (e.g., `heading`, `paragraph`) receive `&mut Parser`, use
 /// [`eat`](Parser::eat)/[`at`](Parser::at) to match tokens, and push results to [`ops`](Parser::ops).
 /// On mismatch they restore [`pos`](Parser::pos) and truncate `ops` to backtrack.
-pub(crate) struct Parser {
+pub(crate) struct Parser<'input> {
+    source: &'input str,
     tokens: Vec<Token>,
     pub(crate) pos: usize,
     eof_stack: Vec<StopCondition>,
     pub(crate) ops: Vec<Op>,
 }
 
-impl From<&str> for Parser {
-    fn from(input: &str) -> Self {
+impl<'input> From<&'input str> for Parser<'input> {
+    fn from(input: &'input str) -> Self {
         Self {
+            source: input,
             tokens: Lexer::new(input).collect(),
             pos: 0,
             eof_stack: Vec::new(),
@@ -143,7 +145,7 @@ impl From<&str> for Parser {
     }
 }
 
-impl Parser {
+impl Parser<'_> {
     /// Returns the token at `index`, or `None` if out of bounds.
     #[inline]
     pub(crate) fn get(&self, index: usize) -> Option<&Token> {
@@ -274,6 +276,55 @@ impl Parser {
         Content::from_tokens(&self.tokens[range])
     }
 
+    /// Separates a fenced body (code, metadata) from its fences.
+    ///
+    /// `body` is the token range between the opening line end and the closing fence. `close` is
+    /// the token range of the closing fence. The last op in `ops` must end with the opening line
+    /// end.
+    ///
+    /// Returns the body content and the closing content. The closing content starts at the line
+    /// end before the closing fence. This function makes the last op shorter, so each source byte
+    /// is in only one op.
+    ///
+    /// This function uses bytes, not tokens. The lexer joins a line end and the blank line after
+    /// it into one [`Terminator`](TokenKind::Terminator). But only one line end is part of each
+    /// fence.
+    pub(crate) fn split_fenced_body(
+        &mut self,
+        body: Range<usize>,
+        close: Range<usize>,
+    ) -> (Content, Content) {
+        let bytes = self.source.as_bytes();
+        let open_eol = &self.tokens[body.start - 1].range;
+        let close_eol = &self.tokens[body.end - 1].range;
+        let start = open_eol.start + if bytes[open_eol.start] == b'\r' { 2 } else { 1 };
+        let close_eol_len = if close_eol.len() >= 2 && bytes[close_eol.end - 2] == b'\r' {
+            2
+        } else {
+            1
+        };
+        let end = (close_eol.end - close_eol_len).max(start);
+        let escaped = self.tokens[body].iter().map(|t| t.escaped as usize).sum();
+
+        if let Some(Op {
+            content: Content::Span { range, .. },
+            ..
+        }) = self.ops.last_mut()
+        {
+            debug_assert_eq!(
+                range.end, open_eol.end,
+                "last op must end with the opening line end"
+            );
+            range.end = start;
+        }
+
+        let close_end = self.tokens[close.end - 1].range.end;
+        (
+            Content::new(start..end, escaped),
+            Content::span(end..close_end),
+        )
+    }
+
     /// Consumes the parser and returns the accumulated operations.
     pub(crate) fn into_ops(self) -> Vec<Op> {
         self.ops
@@ -284,6 +335,10 @@ impl Parser {
 /// and [`Parser::at`].
 pub(crate) fn eol(t: &Token) -> bool {
     t.kind == TokenKind::Eol
+}
+
+pub(crate) fn eol_or_terminator(t: &Token) -> bool {
+    t.kind == TokenKind::Eol || t.kind == TokenKind::Terminator
 }
 
 /// Attempts to eat a sequence of tokens matching the given predicates in order.

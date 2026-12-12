@@ -1,10 +1,6 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{
-        Node, Op, Parser,
-        modifier::modifier,
-        parser::{eat_seq, eol},
-    },
+    op::{Node, Parser, fenced::fenced},
 };
 
 fn is_backtick3(t: &Token) -> bool {
@@ -12,55 +8,14 @@ fn is_backtick3(t: &Token) -> bool {
 }
 
 pub fn code(p: &mut Parser) -> bool {
-    let start_pos = p.pos;
-    let snap = p.ops.len();
-
-    let first_range = eat_seq!(p, is_backtick3, eol).or_else(|| p.eat(is_backtick3));
-    let Some(first_range) = first_range else {
-        return false;
-    };
-
-    let with_modifier = !p.get(first_range.end - 1).is_some_and(eol);
-
-    let first_content = p.span(first_range);
-    p.ops.push(Op::new_start(Node::Code, first_content));
-
-    let scan = p.with_no_stops(|p| {
-        if with_modifier {
-            modifier(p);
-        }
-        p.eat_until(is_backtick3)
-    });
-
-    let Some((body_range, close_range)) = scan else {
-        p.pos = start_pos;
-        p.ops.truncate(snap);
-        return false;
-    };
-
-    let end_range = if let Some(eol_range) = p.eat(eol) {
-        close_range.start..eol_range.end
-    } else if p.at_block_boundary() {
-        close_range
-    } else {
-        p.pos = start_pos;
-        p.ops.truncate(snap);
-        return false;
-    };
-
-    let body_content = p.span(body_range);
-    let end_content = p.span(end_range);
-    p.ops.push(Op::new_value(body_content));
-    p.ops.push(Op::new_end(Node::Code, end_content));
-
-    true
+    fenced(p, Node::Code, is_backtick3)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::{
         lexer::{Token, TokenKind},
-        op::{Node, Op, Parser, code::code, parser::StopCondition},
+        op::{Content, Node, Op, OpKind, Parser, code::code, parser::StopCondition},
     };
 
     #[test]
@@ -74,8 +29,8 @@ mod tests {
                 Op::new_start(Node::Modifier, p.span(0..0)),
                 Op::new_value(p.span(1..2)),
                 Op::new_end(Node::Modifier, p.span(2..3)),
-                Op::new_value(p.span(3..10)),
-                Op::new_end(Node::Code, p.span(10..11)),
+                Op::new_value(Content::span(8..26)),
+                Op::new_end(Node::Code, Content::span(26..30)),
             ]
         );
     }
@@ -88,9 +43,22 @@ mod tests {
             p.ops,
             vec![
                 Op::new_start(Node::Code, p.span(0..2)),
-                Op::new_value(p.span(2..9)),
-                Op::new_end(Node::Code, p.span(9..10)),
+                Op::new_value(Content::span(4..22)),
+                Op::new_end(Node::Code, Content::span(22..26)),
             ]
+        );
+    }
+
+    #[test]
+    fn opening_line_followed_by_blank_line_has_no_modifier() {
+        let mut p: Parser = "```\n\nx\n```".into();
+        assert!(code(&mut p));
+        assert!(
+            p.ops
+                .iter()
+                .all(|op| op.kind != OpKind::Start(Node::Modifier)),
+            "{:?}",
+            p.ops
         );
     }
 
@@ -122,8 +90,8 @@ mod tests {
             p.ops,
             vec![
                 Op::new_start(Node::Code, p.span(0..2)),
-                Op::new_value(p.span(2..4)),
-                Op::new_end(Node::Code, p.span(4..6)),
+                Op::new_value(Content::span(4..8)),
+                Op::new_end(Node::Code, Content::span(8..13)),
             ]
         );
         assert!(p.at_eof());

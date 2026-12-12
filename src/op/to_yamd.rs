@@ -1,7 +1,7 @@
 use crate::nodes::{
     Anchor, Bold, BoldNodes, Code, CodeSpan, Collapsible, Embed, Emphasis, Heading, HeadingNodes,
-    Highlight, Image, Images, Italic, List, ListItem, ListTypes, Paragraph, ParagraphNodes,
-    Strikethrough, ThematicBreak, Yamd, YamdNodes,
+    Highlight, Image, Images, Italic, List, ListItem, ListTypes, Metadata, Paragraph,
+    ParagraphNodes, Strikethrough, ThematicBreak, Yamd, YamdNodes,
 };
 use crate::op::{Content, Node, Op, OpKind};
 
@@ -20,7 +20,7 @@ impl std::error::Error for UnbalancedOpStream {}
 
 enum Frame {
     Yamd {
-        metadata: Option<String>,
+        metadata: Option<Metadata>,
         body: Vec<YamdNodes>,
     },
     Document {
@@ -66,7 +66,7 @@ enum Frame {
         images: Vec<Image>,
     },
     Code {
-        lang: String,
+        lang: Option<String>,
         code: String,
     },
     Modifier {
@@ -101,6 +101,7 @@ enum Frame {
         nested_list: Option<List>,
     },
     Metadata {
+        lang: Option<String>,
         text: String,
     },
 }
@@ -141,7 +142,7 @@ impl Frame {
             },
             Node::Images => Frame::Images { images: Vec::new() },
             Node::Code => Frame::Code {
-                lang: String::new(),
+                lang: None,
                 code: String::new(),
             },
             Node::Modifier => Frame::Modifier {
@@ -166,6 +167,7 @@ impl Frame {
                 nested_list: None,
             },
             Node::Metadata => Frame::Metadata {
+                lang: None,
                 text: String::new(),
             },
             Node::Heading | Node::UnorderedList | Node::OrderedList => {
@@ -259,7 +261,7 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                     Frame::Icon { text: t } => t.push_str(&text),
                     Frame::Code { code, .. } => code.push_str(&text),
                     Frame::Embed { values } => values.push(text),
-                    Frame::Metadata { text: t } => t.push_str(&text),
+                    Frame::Metadata { text: t, .. } => t.push_str(&text),
                     Frame::ThematicBreak => {}
                     Frame::Highlight { .. } | Frame::Document { .. } => {}
                     // coverage: defensive catchall; every frame that accepts Value is enumerated above
@@ -282,10 +284,9 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                             _ => {}
                         }
                     }
-                    (Node::Metadata, Frame::Metadata { text }) => {
-                        let metadata = text.trim_matches('\n').to_owned();
+                    (Node::Metadata, Frame::Metadata { lang, text }) => {
                         if let Some(Frame::Yamd { metadata: m, .. }) = stack.last_mut() {
-                            *m = Some(metadata);
+                            *m = Some(Metadata::new(lang, text));
                         }
                     }
                     (Node::Heading, Frame::Heading { level, body }) => {
@@ -376,16 +377,16 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                         push_yamd_node(&mut stack, Images::new(images).into());
                     }
                     (Node::Code, Frame::Code { lang, code }) => {
-                        let code = code.trim_end_matches('\n').to_owned();
                         push_yamd_node(&mut stack, Code::new(lang, code).into());
                     }
                     (Node::Modifier, Frame::Modifier { text }) => {
                         let top = stack.last_mut().ok_or(UnbalancedOpStream)?;
                         match top {
-                            Frame::Code { lang, .. } => *lang = text,
+                            Frame::Code { lang, .. } => *lang = Some(text),
                             Frame::Highlight { title, .. } => *title = Some(text),
                             Frame::Collapsible { title: t, .. } => *t = text,
-                            // coverage: defensive catchall; Modifier's parent is always Code, Highlight, or Collapsible
+                            Frame::Metadata { lang, .. } => *lang = Some(text),
+                            // coverage: defensive catchall; the parent of a Modifier is always Code, Highlight, Collapsible, or Metadata
                             _ => {}
                         }
                     }
@@ -484,6 +485,7 @@ fn finish_list(stack: &mut [Frame], list: List) -> Result<(), UnbalancedOpStream
 mod tests {
     use pretty_assertions::assert_eq;
 
+    use crate::deserialize;
     use crate::nodes::*;
     use crate::op::{Content, Node, Op, UnbalancedOpStream, parse, to_yamd, try_to_yamd};
 
@@ -553,7 +555,10 @@ mod tests {
         let result = to_yamd(&ops, input);
         assert_eq!(
             result,
-            Yamd::new(None, vec![Code::new("rust", "let a=1;").into()])
+            Yamd::new(
+                None,
+                vec![Code::new(Some("rust".into()), "let a=1;").into()]
+            )
         );
     }
 
@@ -704,8 +709,88 @@ mod tests {
         assert_eq!(
             result,
             Yamd::new(
-                Some(String::from("title: test")),
+                Some(Metadata::new(None, "title: test")),
                 vec![Paragraph::new(vec![String::from("hello").into()]).into()]
+            )
+        );
+    }
+
+    #[test]
+    fn metadata_lang() {
+        let cases: [(&str, Option<Metadata>); 6] = [
+            (
+                "---toml\nk = 1\n---",
+                Some(Metadata::new(Some("toml".into()), "k = 1")),
+            ),
+            (
+                "--- toml\nk\n---",
+                Some(Metadata::new(Some(" toml".into()), "k")),
+            ),
+            (
+                "---toml\r\nk\r\n---",
+                Some(Metadata::new(Some("toml".into()), "k")),
+            ),
+            ("---toml\n---", Some(Metadata::new(Some("toml".into()), ""))),
+            (
+                "---\\-x\nk\n---",
+                Some(Metadata::new(Some("-x".into()), "k")),
+            ),
+            ("---toml\nk", None),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).metadata, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn code_body_keeps_blank_lines() {
+        let cases = [
+            ("```\nx\n```", "x"),
+            ("```\n\nx\n```", "\nx"),
+            ("```\nx\n\n```", "x\n"),
+            ("```\n```", ""),
+            ("```\r\nx\r\n```", "x"),
+            ("```\r\n\nx\n```", "\nx"),
+            ("```\n\r\nx\n```", "\r\nx"),
+            ("```rust\n\nx\n```", "\nx"),
+        ];
+        for (input, expected) in cases {
+            let body = match deserialize(input).body.as_slice() {
+                [YamdNodes::Code(c)] => c.code.clone(),
+                other => panic!("input: {input:?}, got {other:?}"),
+            };
+            assert_eq!(body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn metadata_body_keeps_blank_lines() {
+        let cases = [
+            ("---\n\nk\n---", "\nk"),
+            ("---\nk\n\n---", "k\n"),
+            ("---\n\n---", ""),
+            ("---\n\n\n---", "\n"),
+            ("---\r\n\r\nk\r\n---", "\r\nk"),
+            ("---toml\n\nk\n---", "\nk"),
+        ];
+        for (input, expected) in cases {
+            let body = deserialize(input).metadata.map(|m| m.body);
+            assert_eq!(body.as_deref(), Some(expected), "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn metadata_closing_fence_must_end_its_line() {
+        assert_eq!(deserialize("---\nk\n---rest").metadata, None);
+    }
+
+    #[test]
+    fn metadata_closing_line_end_belongs_to_fence() {
+        assert_eq!(
+            deserialize("---\nk\n---\nbody"),
+            Yamd::new(
+                Some(Metadata::new(None, "k")),
+                vec![Paragraph::new(vec![String::from("body").into()]).into()]
             )
         );
     }
@@ -797,12 +882,13 @@ end"#;
         assert_eq!(
             result,
             Yamd::new(
-                Some(String::from(
+                Some(Metadata::new(
+                    None,
                     "title: test\ndate: 2022-01-01T00:00:00+02:00\nimage: image\npreview: preview\ntags:\n- tag1\n- tag2"
                 )),
                 vec![
                     Heading::new(1, vec![String::from("hello").into()]).into(),
-                    Code::new("rust", "let a=1;").into(),
+                    Code::new(Some("rust".into()), "let a=1;").into(),
                     Paragraph::new(vec![
                         String::from("t").into(),
                         ParagraphNodes::Bold(Bold::new(vec![String::from("b").into()]))

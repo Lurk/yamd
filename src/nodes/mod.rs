@@ -1,7 +1,8 @@
 //! The AST types produced by [`deserialize`](crate::deserialize). Every node is a plain struct
 //! that implements [`Display`](std::fmt::Display) for round-tripping back to markdown.
 //!
-//! Start with [`Yamd`], the document root; its body is a `Vec<`[`YamdNodes`]`>`.
+//! Start with [`Yamd`], the document root. It has optional [`Metadata`] and a body of
+//! `Vec<`[`YamdNodes`]`>`.
 //!
 //! # Block nodes
 //!
@@ -43,6 +44,7 @@ mod images;
 mod italic;
 mod list;
 mod list_item;
+mod metadata;
 mod paragraph;
 mod strikethrough;
 mod thematic_break;
@@ -62,6 +64,7 @@ pub use images::Images;
 pub use italic::Italic;
 pub use list::{List, ListTypes};
 pub use list_item::ListItem;
+pub use metadata::Metadata;
 pub use paragraph::{Paragraph, ParagraphNodes};
 pub use strikethrough::Strikethrough;
 pub use thematic_break::ThematicBreak;

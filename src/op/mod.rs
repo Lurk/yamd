@@ -29,6 +29,7 @@ mod destination;
 mod document;
 mod embed;
 mod emphasis;
+mod fenced;
 mod heading;
 mod highlight;
 mod image;
@@ -155,7 +156,7 @@ fn unescape(raw: &str, escaped_count: usize) -> String {
 ///
 /// Used in [`OpKind::Start`] and [`OpKind::End`] to mark the boundaries of nested structures
 /// in the flat operation stream.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum Node {
     Anchor,
@@ -416,7 +417,7 @@ end
         let ops = parse(input);
 
         assert_eq!(ops[0].kind, OpKind::Start(Node::Metadata));
-        assert_eq!(ops[1].content.as_str(input), "\nkey: v\n");
+        assert_eq!(ops[1].content.as_str(input), "key: v");
     }
 
     #[test]
