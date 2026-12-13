@@ -80,7 +80,7 @@ mod tests {
     }
 
     #[test]
-    fn next_token_can_be_only_blank_line() {
+    fn text_after_image_fails() {
         let mut p = "![a](u)\n![a](u)fasdf".into();
         assert!(!images(&mut p));
         assert!(p.ops.is_empty());

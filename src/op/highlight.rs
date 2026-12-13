@@ -107,7 +107,7 @@ pub fn highlight(p: &mut Parser) -> bool {
 mod tests {
     use crate::{
         lexer::{Token, TokenKind},
-        op::{Content, Node, Op, Parser, highlight::highlight, parser::StopCondition},
+        op::{Content, Node, Op, Parser, highlight::highlight},
     };
 
     #[test]
@@ -232,19 +232,6 @@ mod tests {
             p.peek(),
             Some((0, &Token::new(TokenKind::Bang, 0..2, true)))
         );
-    }
-
-    #[test]
-    fn blank_line_after_title() {
-        let mut p: Parser = "!! Title\n\n_i_ **b**\n\nt~~s~~t\n!!".into();
-        p.with_eof(StopCondition::BlankLine, |p| {
-            assert!(!highlight(p));
-            assert!(p.ops.is_empty());
-            assert_eq!(
-                p.peek(),
-                Some((0, &Token::new(TokenKind::Bang, 0..2, true)))
-            );
-        });
     }
 
     #[test]

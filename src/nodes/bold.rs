@@ -54,7 +54,7 @@ impl Display for BoldNodes {
 
 /// # Bold
 ///
-/// Any token surrounded by  [Star](type@crate::lexer::TokenKind::Star) of
+/// Any token surrounded by [Star](type@crate::lexer::TokenKind::Star) of
 /// length 2. The content cannot contain a blank line.
 ///
 /// [Body](Bold::body) can contain one or more:

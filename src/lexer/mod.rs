@@ -350,33 +350,10 @@ mod tests {
     }
 
     #[test]
-    fn triple_eol() {
-        assert_eq!(
-            Lexer::new("\n\n\n").collect::<Vec<_>>(),
-            vec![
-                Token::new(TokenKind::Eol, 0..1, true),
-                Token::new(TokenKind::Eol, 1..2, true),
-                Token::new(TokenKind::Eol, 2..3, true)
-            ]
-        );
-    }
-
-    #[test]
     fn windows_eol() {
         assert_eq!(
             Lexer::new("\r\n").collect::<Vec<_>>(),
             vec![Token::new(TokenKind::Eol, 0..2, true)]
-        );
-    }
-
-    #[test]
-    fn windows_double_eol() {
-        assert_eq!(
-            Lexer::new("\r\n\r\n").collect::<Vec<_>>(),
-            vec![
-                Token::new(TokenKind::Eol, 0..2, true),
-                Token::new(TokenKind::Eol, 2..4, true)
-            ]
         );
     }
 

@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 ///
 /// Starts with [LeftCurlyBrace](type@crate::lexer::TokenKind::LeftCurlyBrace) of length 2.
 ///
-/// [Kind](Embed::kind) every token until [Pipe](type@crate::lexer::TokenKind::Pipe).
+/// The [kind](Embed::kind) is every token before the [pipe](type@crate::lexer::TokenKind::Pipe).
 ///
-/// [Args](Embed::args) every token until
+/// The [args](Embed::args) are every token before the
 /// [RightCurlyBrace](type@crate::lexer::TokenKind::RightCurlyBrace) of length 2.
 ///
 /// Examples:

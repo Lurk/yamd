@@ -40,6 +40,8 @@ pub fn fenced(p: &mut Parser, node: Node, is_fence: impl Fn(&Token) -> bool + Co
         return false;
     };
 
+    // The line end before the closing fence belongs to the end op. With an empty body, that line
+    // end is the opening one, and the start op holds it.
     let split = if body_range.is_empty() {
         body_range.end
     } else {

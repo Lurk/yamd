@@ -84,10 +84,10 @@ mod tests {
 
     #[test]
     fn strikethrough_with_blank_line() {
-        let strikethrough = Strikethrough::new("Strikethrough with terminator\n\n");
+        let strikethrough = Strikethrough::new("Strikethrough with blank line\n\n");
         assert_eq!(
             strikethrough.to_string(),
-            "~~Strikethrough with terminator\\\n\n~~"
+            "~~Strikethrough with blank line\\\n\n~~"
         );
     }
 }

@@ -57,7 +57,6 @@ pub(crate) fn is_list_marker(t: &Token, kind: Option<ListKind>) -> bool {
     ListKind::try_from(t).is_ok_and(|k| kind.is_none_or(|want| k == want))
 }
 
-/// The line end of a line with no characters: the token before it is also a line end.
 fn is_blank_line(t: &Token) -> bool {
     t.kind == TokenKind::Eol && t.is_line_start
 }
