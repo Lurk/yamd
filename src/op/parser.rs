@@ -45,11 +45,14 @@ pub(crate) enum StopCondition {
     /// The line end before a blank line, or the line end of a blank line. Blank lines separate
     /// blocks.
     BlankLine,
-    /// `%}` at line start — ends a collapsible block.
+    /// Ends a collapsible block. Matches `%}` at a line start, and the line end directly before
+    /// that `%}`.
     CollapsibleEnd,
-    /// `!!` (two bangs) at line start — ends a highlight block.
+    /// Ends a highlight block. Matches `!!` (two bangs) at a line start, and the line end directly
+    /// before that `!!`.
     HighlightEnd,
-    /// A list marker at or below the given nesting level — signals a sibling or parent item.
+    /// Ends a list item. Matches a list marker of a sibling, parent, or nested item at a line
+    /// start, and the line end directly before that marker.
     ListBoundary { level: usize, kind: ListKind },
 }
 
@@ -61,18 +64,28 @@ fn is_blank_line(t: &Token) -> bool {
     t.kind == TokenKind::Eol && t.is_line_start
 }
 
+fn is_highlight_end(t: &Token) -> bool {
+    t.kind == TokenKind::Bang && t.is_line_start && t.range.len() == 2
+}
+
 fn is_space_1(t: &Token) -> bool {
     t.kind == TokenKind::Space && t.range.len() == 1
 }
 
-fn at_list_boundary(p: &Parser, current_level: usize, max_level: usize, kind: ListKind) -> bool {
+fn at_list_boundary(
+    p: &Parser,
+    at: usize,
+    current_level: usize,
+    max_level: usize,
+    kind: ListKind,
+) -> bool {
     for level in 0..=max_level {
         let k = if level == current_level {
             Some(kind)
         } else {
             None
         };
-        let mut offset = p.pos;
+        let mut offset = at;
         let matched = if level == 0 {
             p.tokens.get(offset).is_some_and(|t| t.is_line_start) && {
                 p.tokens.get(offset).is_some_and(|t| is_list_marker(t, k)) && {
@@ -117,10 +130,17 @@ impl StopCondition {
                         }))
             }
             Self::HighlightEnd => {
-                token.kind == TokenKind::Bang && token.is_line_start && token.range.len() == 2
+                is_highlight_end(token)
+                    || (token.kind == TokenKind::Eol
+                        && parser
+                            .tokens
+                            .get(parser.pos + 1)
+                            .is_some_and(is_highlight_end))
             }
             Self::ListBoundary { level, kind } => {
-                token.is_line_start && at_list_boundary(parser, *level, *level + 1, *kind)
+                at_list_boundary(parser, parser.pos, *level, *level + 1, *kind)
+                    || (token.kind == TokenKind::Eol
+                        && at_list_boundary(parser, parser.pos + 1, *level, *level + 1, *kind))
             }
         }
     }

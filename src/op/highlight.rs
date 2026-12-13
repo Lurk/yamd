@@ -72,7 +72,8 @@ pub fn highlight(p: &mut Parser) -> bool {
     while !p.at_eof() {
         let before = p.pos;
 
-        if let Some(close_range) = p.eat(is_two_bangs) {
+        let close = eat_seq!(p, eol, is_two_bangs).or_else(|| p.eat(is_two_bangs));
+        if let Some(close_range) = close {
             let end_range = if let Some(eol_range) = p.eat(eol) {
                 close_range.start..eol_range.end
             } else {
@@ -84,6 +85,9 @@ pub fn highlight(p: &mut Parser) -> bool {
         } else if let Some(term_range) = p.eat_line_ends() {
             let term_content = p.span(term_range);
             p.ops.push(Op::new_value(term_content));
+            // A blank line can come directly before `!!`. Look for the closer again before a
+            // paragraph starts.
+            continue;
         }
         p.with_eofs(
             &[StopCondition::HighlightEnd, StopCondition::BlankLine],
@@ -139,9 +143,9 @@ mod tests {
                 Op::new_start(Node::Strikethrough, p.span(18..19)),
                 Op::new_value(p.span(19..20)),
                 Op::new_end(Node::Strikethrough, p.span(20..21)),
-                Op::new_value(p.span(21..23)),
+                Op::new_value(p.span(21..22)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(23..24)),
+                Op::new_end(Node::Highlight, p.span(22..24)),
             ]
         );
     }
@@ -172,9 +176,9 @@ mod tests {
                 Op::new_start(Node::Strikethrough, p.span(16..17)),
                 Op::new_value(p.span(17..18)),
                 Op::new_end(Node::Strikethrough, p.span(18..19)),
-                Op::new_value(p.span(19..21)),
+                Op::new_value(p.span(19..20)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(21..22)),
+                Op::new_end(Node::Highlight, p.span(20..22)),
             ]
         )
     }
@@ -205,9 +209,9 @@ mod tests {
                 Op::new_start(Node::Strikethrough, p.span(14..15)),
                 Op::new_value(p.span(15..16)),
                 Op::new_end(Node::Strikethrough, p.span(16..17)),
-                Op::new_value(p.span(17..19)),
+                Op::new_value(p.span(17..18)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(19..20)),
+                Op::new_end(Node::Highlight, p.span(18..20)),
             ]
         )
     }
@@ -261,9 +265,9 @@ mod tests {
                 Op::new_start(Node::Strikethrough, p.span(17..18)),
                 Op::new_value(p.span(18..19)),
                 Op::new_end(Node::Strikethrough, p.span(19..20)),
-                Op::new_value(p.span(20..22)),
+                Op::new_value(p.span(20..21)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(22..23)),
+                Op::new_end(Node::Highlight, p.span(21..23)),
             ]
         );
     }
@@ -280,9 +284,9 @@ mod tests {
                 Op::new_value(p.span(2..3)),
                 Op::new_end(Node::Modifier, p.span(3..4)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(4..7)),
+                Op::new_value(p.span(4..6)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(7..8)),
+                Op::new_end(Node::Highlight, p.span(6..8)),
             ]
         );
     }
