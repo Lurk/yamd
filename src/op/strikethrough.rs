@@ -1,6 +1,6 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{Node, Op, Parser},
+    op::{Node, Parser, delimited::delimited},
 };
 
 fn is_tilde(t: &Token) -> bool {
@@ -8,30 +8,12 @@ fn is_tilde(t: &Token) -> bool {
 }
 
 pub fn strikethrough(p: &mut Parser) -> bool {
-    let start = p.pos;
-    let Some(start_range) = p.eat(is_tilde) else {
-        return false;
-    };
-    let Some((body_range, end_range)) = p.eat_until(is_tilde) else {
-        p.pos = start;
-        return false;
-    };
-    let start_content = p.span(start_range);
-    let body_content = p.span(body_range);
-    let end_content = p.span(end_range);
-    p.ops
-        .push(Op::new_start(Node::Strikethrough, start_content));
-    p.ops.push(Op::new_value(body_content));
-    p.ops.push(Op::new_end(Node::Strikethrough, end_content));
-    true
+    delimited(p, Node::Strikethrough, is_tilde)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        lexer::{Token, TokenKind},
-        op::{Node, Op, Parser, parser::StopCondition, strikethrough::strikethrough},
-    };
+    use crate::op::{Node, Op, Parser, strikethrough::strikethrough};
 
     #[test]
     fn happy_path() {
@@ -45,29 +27,5 @@ mod tests {
                 Op::new_end(Node::Strikethrough, p.span(2..3)),
             ]
         );
-    }
-
-    #[test]
-    fn no_closing_token() {
-        let mut p: Parser = "~~happy".into();
-        assert!(!strikethrough(&mut p));
-        assert!(p.ops.is_empty());
-        assert_eq!(
-            p.peek(),
-            Some((0, &Token::new(TokenKind::Tilde, 0..2, true)))
-        )
-    }
-
-    #[test]
-    fn blank_line() {
-        let mut p: Parser = "~~ha\n\nppy~~".into();
-        p.with_eof(StopCondition::BlankLine, |p| {
-            assert!(!strikethrough(p));
-            assert!(p.ops.is_empty());
-            assert_eq!(
-                p.peek(),
-                Some((0, &Token::new(TokenKind::Tilde, 0..2, true)))
-            );
-        });
     }
 }
