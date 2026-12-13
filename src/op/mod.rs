@@ -25,6 +25,7 @@ mod bold;
 mod code;
 mod code_span;
 mod collapsible;
+mod delimited;
 mod destination;
 mod document;
 mod embed;
