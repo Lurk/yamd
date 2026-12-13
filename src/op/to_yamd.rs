@@ -292,14 +292,13 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                     (Node::Heading, Frame::Heading { level, body }) => {
                         push_yamd_node(&mut stack, Heading::new(level, body).into());
                     }
-                    (Node::Paragraph, Frame::Paragraph { mut body }) => {
+                    (Node::Paragraph, Frame::Paragraph { body }) => {
                         let top = stack.last_mut().ok_or(UnbalancedOpStream)?;
                         match top {
                             Frame::Highlight { paragraphs, .. } => {
                                 paragraphs.push(Paragraph::new(body));
                             }
                             Frame::ListItem { text, .. } => {
-                                trim_trailing_newline_from_text(&mut body);
                                 *text = body;
                             }
                             Frame::Document { children } => {
@@ -447,17 +446,6 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
 fn extract_heading_level(content: &Content, source: &str) -> u8 {
     let s = content.as_str(source);
     s.chars().take_while(|&c| c == '#').count() as u8
-}
-
-fn trim_trailing_newline_from_text(body: &mut Vec<ParagraphNodes>) {
-    if let Some(ParagraphNodes::Text(t)) = body.last_mut() {
-        let trimmed = t.trim_end_matches('\n');
-        if trimmed.is_empty() {
-            body.pop();
-        } else {
-            *t = trimmed.to_owned();
-        }
-    }
 }
 
 fn push_yamd_node(stack: &mut [Frame], node: YamdNodes) {
@@ -868,6 +856,57 @@ mod tests {
         for (input, expected) in cases {
             assert_eq!(deserialize(input).body, expected, "input: {input:?}");
         }
+    }
+
+    #[test]
+    fn list_item_line_end() {
+        fn item(s: &str) -> ListItem {
+            ListItem::new(vec![String::from(s).into()], None)
+        }
+        fn ul(level: usize, items: Vec<ListItem>) -> List {
+            List::new(ListTypes::Unordered, level, items)
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("- a\n", vec![ul(0, vec![item("a\n")]).into()]),
+            ("- a\r\n- b", vec![ul(0, vec![item("a"), item("b")]).into()]),
+            ("- a\n- b", vec![ul(0, vec![item("a"), item("b")]).into()]),
+            (
+                "- a\n - b\n- c",
+                vec![
+                    ul(
+                        0,
+                        vec![
+                            ListItem::new(
+                                vec![String::from("a").into()],
+                                Some(ul(1, vec![item("b")])),
+                            ),
+                            item("c"),
+                        ],
+                    )
+                    .into(),
+                ],
+            ),
+            (
+                "- a\n\nx",
+                vec![
+                    ul(0, vec![item("a")]).into(),
+                    Paragraph::new(vec![String::from("x").into()]).into(),
+                ],
+            ),
+            (
+                "{% T\n- a\n%}",
+                vec![Collapsible::new("T", vec![ul(0, vec![item("a")]).into()]).into()],
+            ),
+            ("- a\n+ b", vec![ul(0, vec![item("a\n+ b")]).into()]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn list_at_end_of_input_round_trips() {
+        assert_eq!(deserialize("- a\n").to_string(), "- a\n");
     }
 
     #[test]
