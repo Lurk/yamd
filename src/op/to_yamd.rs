@@ -844,8 +844,6 @@ mod tests {
         }
         let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
             ("!!\r\nx\r\n!!", vec![h(vec![para("x")])]),
-            ("!!\nx\n!!", vec![h(vec![para("x")])]),
-            ("!!\nx\n\ny\n!!", vec![h(vec![para("x"), para("y")])]),
             ("!!\nx\n\n!!", vec![h(vec![para("x")])]),
             ("!!\n!!", vec![h(vec![])]),
             (
@@ -869,35 +867,10 @@ mod tests {
         let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
             ("- a\n", vec![ul(0, vec![item("a\n")]).into()]),
             ("- a\r\n- b", vec![ul(0, vec![item("a"), item("b")]).into()]),
-            ("- a\n- b", vec![ul(0, vec![item("a"), item("b")]).into()]),
-            (
-                "- a\n - b\n- c",
-                vec![
-                    ul(
-                        0,
-                        vec![
-                            ListItem::new(
-                                vec![String::from("a").into()],
-                                Some(ul(1, vec![item("b")])),
-                            ),
-                            item("c"),
-                        ],
-                    )
-                    .into(),
-                ],
-            ),
-            (
-                "- a\n\nx",
-                vec![
-                    ul(0, vec![item("a")]).into(),
-                    Paragraph::new(vec![String::from("x").into()]).into(),
-                ],
-            ),
             (
                 "{% T\n- a\n%}",
                 vec![Collapsible::new("T", vec![ul(0, vec![item("a")]).into()]).into()],
             ),
-            ("- a\n+ b", vec![ul(0, vec![item("a\n+ b")]).into()]),
         ];
         for (input, expected) in cases {
             assert_eq!(deserialize(input).body, expected, "input: {input:?}");

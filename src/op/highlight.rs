@@ -85,6 +85,8 @@ pub fn highlight(p: &mut Parser) -> bool {
         } else if let Some(term_range) = p.eat_line_ends() {
             let term_content = p.span(term_range);
             p.ops.push(Op::new_value(term_content));
+            // A blank line can come directly before `!!`. Look for the closer again before a
+            // paragraph starts.
             continue;
         }
         p.with_eofs(

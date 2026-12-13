@@ -46,7 +46,7 @@ pub(crate) enum StopCondition {
     /// blocks.
     BlankLine,
     /// Ends a collapsible block. Matches `%}` at a line start, and the line end directly before
-    /// that `%}`. Thus a paragraph stops before that line end.
+    /// that `%}`.
     CollapsibleEnd,
     /// Ends a highlight block. Matches `!!` (two bangs) at a line start, and the line end directly
     /// before that `!!`.

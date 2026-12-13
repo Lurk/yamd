@@ -21,6 +21,8 @@ fn list_item(p: &mut Parser, level: usize, kind: Option<ListKind>) -> Option<Lis
     let marker_idx = line_start + if level == 0 { 0 } else { 1 };
     let marker_kind = ListKind::try_from(p.get(marker_idx)?).ok()?;
 
+    // The line end before the marker belongs to this item. A nested list comes before the
+    // End(ListItem) of the previous item, so that end op cannot hold it.
     p.eat(eol);
     let marker_range = if level == 0 {
         eat_seq!(p, |t: &Token| is_list_marker(t, kind), is_space)
