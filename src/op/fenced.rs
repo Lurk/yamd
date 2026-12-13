@@ -40,8 +40,13 @@ pub fn fenced(p: &mut Parser, node: Node, is_fence: impl Fn(&Token) -> bool + Co
         return false;
     };
 
-    let (body_content, end_content) = p.split_fenced_body(body_range, end_range);
-    p.ops.push(Op::new_value(body_content));
-    p.ops.push(Op::new_end(node, end_content));
+    let split = if body_range.is_empty() {
+        body_range.end
+    } else {
+        body_range.end - 1
+    };
+
+    p.ops.push(Op::new_value(p.span(body_range.start..split)));
+    p.ops.push(Op::new_end(node, p.span(split..end_range.end)));
     true
 }
