@@ -296,7 +296,6 @@ pub fn try_to_yamd(ops: &[Op], source: &str) -> Result<Yamd, UnbalancedOpStream>
                         let top = stack.last_mut().ok_or(UnbalancedOpStream)?;
                         match top {
                             Frame::Highlight { paragraphs, .. } => {
-                                trim_trailing_newline_from_text(&mut body);
                                 paragraphs.push(Paragraph::new(body));
                             }
                             Frame::ListItem { text, .. } => {
@@ -841,6 +840,30 @@ mod tests {
             ),
             ("a\n", vec![p("a\n")]),
             ("a\n\r\n\nb", vec![p("a"), p("b")]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
+    fn highlight_closer_line_end() {
+        fn para(s: &str) -> Paragraph {
+            Paragraph::new(vec![String::from(s).into()])
+        }
+        fn h(paras: Vec<Paragraph>) -> YamdNodes {
+            Highlight::new(None::<&str>, None::<&str>, paras).into()
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("!!\r\nx\r\n!!", vec![h(vec![para("x")])]),
+            ("!!\nx\n!!", vec![h(vec![para("x")])]),
+            ("!!\nx\n\ny\n!!", vec![h(vec![para("x"), para("y")])]),
+            ("!!\nx\n\n!!", vec![h(vec![para("x")])]),
+            ("!!\n!!", vec![h(vec![])]),
+            (
+                "!! T\n!!",
+                vec![Highlight::new(Some("T"), None::<&str>, vec![]).into()],
+            ),
         ];
         for (input, expected) in cases {
             assert_eq!(deserialize(input).body, expected, "input: {input:?}");

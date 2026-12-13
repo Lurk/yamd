@@ -47,7 +47,7 @@ pub(crate) enum StopCondition {
     BlankLine,
     /// `%}` at line start — ends a collapsible block.
     CollapsibleEnd,
-    /// `!!` (two bangs) at line start — ends a highlight block.
+    /// `!!` (two bangs) at a line start, or the line end before it. Ends a highlight block.
     HighlightEnd,
     /// A list marker at or below the given nesting level — signals a sibling or parent item.
     ListBoundary { level: usize, kind: ListKind },
@@ -59,6 +59,10 @@ pub(crate) fn is_list_marker(t: &Token, kind: Option<ListKind>) -> bool {
 
 fn is_blank_line(t: &Token) -> bool {
     t.kind == TokenKind::Eol && t.is_line_start
+}
+
+fn is_highlight_end(t: &Token) -> bool {
+    t.kind == TokenKind::Bang && t.is_line_start && t.range.len() == 2
 }
 
 fn is_space_1(t: &Token) -> bool {
@@ -117,7 +121,12 @@ impl StopCondition {
                         }))
             }
             Self::HighlightEnd => {
-                token.kind == TokenKind::Bang && token.is_line_start && token.range.len() == 2
+                is_highlight_end(token)
+                    || (token.kind == TokenKind::Eol
+                        && parser
+                            .tokens
+                            .get(parser.pos + 1)
+                            .is_some_and(is_highlight_end))
             }
             Self::ListBoundary { level, kind } => {
                 token.is_line_start && at_list_boundary(parser, *level, *level + 1, *kind)

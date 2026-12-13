@@ -378,25 +378,25 @@ end
     #[test]
     fn document_level_block_sequence() {
         let ops = parse(TEST_CASE);
-        assert_eq!(ops.len(), 158);
+        assert_eq!(ops.len(), 157);
         assert_eq!(ops[5].kind, OpKind::Start(Node::Heading)); // # hello
         assert_eq!(ops[9].kind, OpKind::Start(Node::Code)); // ```rust ... ```
         assert_eq!(ops[16].kind, OpKind::Start(Node::Paragraph)); // t**b**
         assert_eq!(ops[23].kind, OpKind::Start(Node::Image)); // ![a](u)
         assert_eq!(ops[32].kind, OpKind::Start(Node::Images)); // ![a](u)\n![a2](u2)
         assert_eq!(ops[51].kind, OpKind::Start(Node::Highlight)); // !! H ... !!
-        assert_eq!(ops[72].kind, OpKind::Start(Node::ThematicBreak)); // -----
-        assert_eq!(ops[76].kind, OpKind::Start(Node::UnorderedList)); // - one\n - two
-        assert_eq!(ops[91].kind, OpKind::Start(Node::OrderedList)); // + first\n + second
-        assert_eq!(ops[106].kind, OpKind::Start(Node::Embed)); // {{youtube|123}}
-        assert_eq!(ops[112].kind, OpKind::Start(Node::Embed)); // {{cloudinary_gallery|...}}
-        assert_eq!(ops[118].kind, OpKind::Start(Node::Collapsible)); // {% collapsible ... %}
-        assert_eq!(ops[126].kind, OpKind::Start(Node::Collapsible)); // {% one more collapsible ... %}
-        assert_eq!(ops[134].kind, OpKind::Start(Node::Paragraph)); // + (fallback)
-        assert_eq!(ops[138].kind, OpKind::Start(Node::Paragraph)); // - (fallback)
-        assert_eq!(ops[142].kind, OpKind::Start(Node::Paragraph)); // ![]( (fallback)
-        assert_eq!(ops[146].kind, OpKind::Start(Node::Paragraph)); // ``` (fallback)
-        assert_eq!(ops[150].kind, OpKind::Start(Node::Paragraph)); // end (fallback)
+        assert_eq!(ops[71].kind, OpKind::Start(Node::ThematicBreak)); // -----
+        assert_eq!(ops[75].kind, OpKind::Start(Node::UnorderedList)); // - one\n - two
+        assert_eq!(ops[90].kind, OpKind::Start(Node::OrderedList)); // + first\n + second
+        assert_eq!(ops[105].kind, OpKind::Start(Node::Embed)); // {{youtube|123}}
+        assert_eq!(ops[111].kind, OpKind::Start(Node::Embed)); // {{cloudinary_gallery|...}}
+        assert_eq!(ops[117].kind, OpKind::Start(Node::Collapsible)); // {% collapsible ... %}
+        assert_eq!(ops[125].kind, OpKind::Start(Node::Collapsible)); // {% one more collapsible ... %}
+        assert_eq!(ops[133].kind, OpKind::Start(Node::Paragraph)); // + (fallback)
+        assert_eq!(ops[137].kind, OpKind::Start(Node::Paragraph)); // - (fallback)
+        assert_eq!(ops[141].kind, OpKind::Start(Node::Paragraph)); // ![]( (fallback)
+        assert_eq!(ops[145].kind, OpKind::Start(Node::Paragraph)); // ``` (fallback)
+        assert_eq!(ops[149].kind, OpKind::Start(Node::Paragraph)); // end (fallback)
     }
 
     #[test]
@@ -434,34 +434,34 @@ end
         let ops = parse(TEST_CASE);
 
         // fallback paragraph: +
-        assert_eq!(ops[134].kind, OpKind::Start(Node::Paragraph));
-        assert_eq!(ops[135].kind, OpKind::Value);
-        assert_eq!(ops[135].content.as_str(TEST_CASE), "+");
-        assert_eq!(ops[136].kind, OpKind::End(Node::Paragraph));
+        assert_eq!(ops[133].kind, OpKind::Start(Node::Paragraph));
+        assert_eq!(ops[134].kind, OpKind::Value);
+        assert_eq!(ops[134].content.as_str(TEST_CASE), "+");
+        assert_eq!(ops[135].kind, OpKind::End(Node::Paragraph));
 
         // fallback paragraph: -
-        assert_eq!(ops[138].kind, OpKind::Start(Node::Paragraph));
-        assert_eq!(ops[139].kind, OpKind::Value);
-        assert_eq!(ops[139].content.as_str(TEST_CASE), "-");
-        assert_eq!(ops[140].kind, OpKind::End(Node::Paragraph));
+        assert_eq!(ops[137].kind, OpKind::Start(Node::Paragraph));
+        assert_eq!(ops[138].kind, OpKind::Value);
+        assert_eq!(ops[138].content.as_str(TEST_CASE), "-");
+        assert_eq!(ops[139].kind, OpKind::End(Node::Paragraph));
 
         // fallback paragraph: ![](
-        assert_eq!(ops[142].kind, OpKind::Start(Node::Paragraph));
-        assert_eq!(ops[143].kind, OpKind::Value);
-        assert_eq!(ops[143].content.as_str(TEST_CASE), "![](");
-        assert_eq!(ops[144].kind, OpKind::End(Node::Paragraph));
+        assert_eq!(ops[141].kind, OpKind::Start(Node::Paragraph));
+        assert_eq!(ops[142].kind, OpKind::Value);
+        assert_eq!(ops[142].content.as_str(TEST_CASE), "![](");
+        assert_eq!(ops[143].kind, OpKind::End(Node::Paragraph));
 
         // fallback paragraph: ```
-        assert_eq!(ops[146].kind, OpKind::Start(Node::Paragraph));
-        assert_eq!(ops[147].kind, OpKind::Value);
-        assert_eq!(ops[147].content.as_str(TEST_CASE), "```");
-        assert_eq!(ops[148].kind, OpKind::End(Node::Paragraph));
+        assert_eq!(ops[145].kind, OpKind::Start(Node::Paragraph));
+        assert_eq!(ops[146].kind, OpKind::Value);
+        assert_eq!(ops[146].content.as_str(TEST_CASE), "```");
+        assert_eq!(ops[147].kind, OpKind::End(Node::Paragraph));
 
         // fallback paragraph: end
-        assert_eq!(ops[150].kind, OpKind::Start(Node::Paragraph));
-        assert_eq!(ops[151].kind, OpKind::Value);
-        assert_eq!(ops[151].content.as_str(TEST_CASE), "end");
-        assert_eq!(ops[152].kind, OpKind::End(Node::Paragraph));
+        assert_eq!(ops[149].kind, OpKind::Start(Node::Paragraph));
+        assert_eq!(ops[150].kind, OpKind::Value);
+        assert_eq!(ops[150].content.as_str(TEST_CASE), "end");
+        assert_eq!(ops[151].kind, OpKind::End(Node::Paragraph));
     }
 
     #[test]
