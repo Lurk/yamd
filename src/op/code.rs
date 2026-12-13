@@ -104,15 +104,4 @@ mod tests {
         assert!(p.ops.is_empty());
         assert_eq!(p.pos, 0);
     }
-
-    #[test]
-    fn terminator_in_the_middle_and_do_not_have_closing_token() {
-        let mut p: Parser = "```\nprintln!(\"hello\");\n\n\n``".into();
-        assert!(!code(&mut p));
-        assert!(p.ops.is_empty());
-        assert_eq!(
-            p.peek(),
-            Some((0, &Token::new(TokenKind::Backtick, 0..3, true),))
-        );
-    }
 }

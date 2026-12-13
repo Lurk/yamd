@@ -6,9 +6,7 @@ use std::{
 /// The `TokenKind` enum represents the different types of tokens that can be found in the input.
 #[derive(Debug, PartialEq, Clone, Eq, Hash)]
 pub enum TokenKind {
-    /// Two consecutive [TokenKind::Eol]
-    Terminator,
-    /// Exactly one `\n` or `\r\n` combination
+    /// One line end: `\n` or `\r\n`
     Eol,
     /// One or more `{`
     LeftCurlyBrace,
@@ -55,7 +53,6 @@ pub enum TokenKind {
 impl Display for TokenKind {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            TokenKind::Terminator => f.write_str("Terminator"),
             TokenKind::Eol => f.write_str("Eol"),
             TokenKind::LeftCurlyBrace => f.write_str("LeftCurlyBrace"),
             TokenKind::RightCurlyBrace => f.write_str("RightCurlyBrace"),
@@ -113,7 +110,6 @@ mod tests {
 
     #[test]
     fn token_kind_display() {
-        assert_eq!(TokenKind::Terminator.to_string(), "Terminator");
         assert_eq!(TokenKind::Eol.to_string(), "Eol");
         assert_eq!(TokenKind::LeftCurlyBrace.to_string(), "LeftCurlyBrace");
         assert_eq!(TokenKind::RightCurlyBrace.to_string(), "RightCurlyBrace");

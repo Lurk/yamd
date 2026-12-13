@@ -20,10 +20,6 @@ fn is_space(t: &Token) -> bool {
     t.kind == TokenKind::Space && t.range.len() == 1
 }
 
-fn is_terminator(t: &Token) -> bool {
-    t.kind == TokenKind::Terminator
-}
-
 fn icon(p: &mut Parser) -> bool {
     let start = p.pos;
     let snap = p.ops.len();
@@ -63,7 +59,7 @@ pub fn highlight(p: &mut Parser) -> bool {
         modifier(p);
     }
 
-    p.with_eof(StopCondition::Terminator, |p| {
+    p.with_eof(StopCondition::BlankLine, |p| {
         icon(p);
     });
 
@@ -85,12 +81,12 @@ pub fn highlight(p: &mut Parser) -> bool {
             let end_content = p.span(end_range);
             p.ops.push(Op::new_end(Node::Highlight, end_content));
             return true;
-        } else if let Some(term_range) = p.eat(is_terminator) {
+        } else if let Some(term_range) = p.eat_line_ends() {
             let term_content = p.span(term_range);
             p.ops.push(Op::new_value(term_content));
         }
         p.with_eofs(
-            &[StopCondition::HighlightEnd, StopCondition::Terminator],
+            &[StopCondition::HighlightEnd, StopCondition::BlankLine],
             |p| {
                 paragraph(p);
             },
@@ -111,7 +107,7 @@ pub fn highlight(p: &mut Parser) -> bool {
 mod tests {
     use crate::{
         lexer::{Token, TokenKind},
-        op::{Content, Node, Op, Parser, highlight::highlight, parser::StopCondition},
+        op::{Content, Node, Op, Parser, highlight::highlight},
     };
 
     #[test]
@@ -137,15 +133,15 @@ mod tests {
                 Op::new_value(p.span(13..14)),
                 Op::new_end(Node::Bold, p.span(14..15)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(15..16)),
+                Op::new_value(p.span(15..17)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(16..17)),
-                Op::new_start(Node::Strikethrough, p.span(17..18)),
-                Op::new_value(p.span(18..19)),
-                Op::new_end(Node::Strikethrough, p.span(19..20)),
-                Op::new_value(p.span(20..22)),
+                Op::new_value(p.span(17..18)),
+                Op::new_start(Node::Strikethrough, p.span(18..19)),
+                Op::new_value(p.span(19..20)),
+                Op::new_end(Node::Strikethrough, p.span(20..21)),
+                Op::new_value(p.span(21..23)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(22..23)),
+                Op::new_end(Node::Highlight, p.span(23..24)),
             ]
         );
     }
@@ -170,15 +166,15 @@ mod tests {
                 Op::new_value(p.span(11..12)),
                 Op::new_end(Node::Bold, p.span(12..13)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(13..14)),
+                Op::new_value(p.span(13..15)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(14..15)),
-                Op::new_start(Node::Strikethrough, p.span(15..16)),
-                Op::new_value(p.span(16..17)),
-                Op::new_end(Node::Strikethrough, p.span(17..18)),
-                Op::new_value(p.span(18..20)),
+                Op::new_value(p.span(15..16)),
+                Op::new_start(Node::Strikethrough, p.span(16..17)),
+                Op::new_value(p.span(17..18)),
+                Op::new_end(Node::Strikethrough, p.span(18..19)),
+                Op::new_value(p.span(19..21)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(20..21)),
+                Op::new_end(Node::Highlight, p.span(21..22)),
             ]
         )
     }
@@ -203,15 +199,15 @@ mod tests {
                 Op::new_value(p.span(9..10)),
                 Op::new_end(Node::Bold, p.span(10..11)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(11..12)),
+                Op::new_value(p.span(11..13)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(12..13)),
-                Op::new_start(Node::Strikethrough, p.span(13..14)),
-                Op::new_value(p.span(14..15)),
-                Op::new_end(Node::Strikethrough, p.span(15..16)),
-                Op::new_value(p.span(16..18)),
+                Op::new_value(p.span(13..14)),
+                Op::new_start(Node::Strikethrough, p.span(14..15)),
+                Op::new_value(p.span(15..16)),
+                Op::new_end(Node::Strikethrough, p.span(16..17)),
+                Op::new_value(p.span(17..19)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(18..19)),
+                Op::new_end(Node::Highlight, p.span(19..20)),
             ]
         )
     }
@@ -239,20 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn terminator_in_title() {
-        let mut p: Parser = "!! Title\n\n_i_ **b**\n\nt~~s~~t\n!!".into();
-        p.with_eof(StopCondition::Terminator, |p| {
-            assert!(!highlight(p));
-            assert!(p.ops.is_empty());
-            assert_eq!(
-                p.peek(),
-                Some((0, &Token::new(TokenKind::Bang, 0..2, true)))
-            );
-        });
-    }
-
-    #[test]
-    fn terminator_in_icon() {
+    fn blank_line_after_icon() {
         let mut p: Parser = "!!\n! icon\n\n_i_ **b**\n\nt~~s~~t\n!!".into();
         assert!(highlight(&mut p));
         assert_eq!(
@@ -262,25 +245,25 @@ mod tests {
                 Op::new_start(Node::Paragraph, Content::empty()),
                 Op::new_value(p.span(2..5)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(5..6)),
+                Op::new_value(p.span(5..7)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_start(Node::Italic, p.span(6..7)),
-                Op::new_value(p.span(7..8)),
-                Op::new_end(Node::Italic, p.span(8..9)),
-                Op::new_value(p.span(9..10)),
-                Op::new_start(Node::Bold, p.span(10..11)),
-                Op::new_value(p.span(11..12)),
-                Op::new_end(Node::Bold, p.span(12..13)),
+                Op::new_start(Node::Italic, p.span(7..8)),
+                Op::new_value(p.span(8..9)),
+                Op::new_end(Node::Italic, p.span(9..10)),
+                Op::new_value(p.span(10..11)),
+                Op::new_start(Node::Bold, p.span(11..12)),
+                Op::new_value(p.span(12..13)),
+                Op::new_end(Node::Bold, p.span(13..14)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(13..14)),
+                Op::new_value(p.span(14..16)),
                 Op::new_start(Node::Paragraph, Content::empty()),
-                Op::new_value(p.span(14..15)),
-                Op::new_start(Node::Strikethrough, p.span(15..16)),
                 Op::new_value(p.span(16..17)),
-                Op::new_end(Node::Strikethrough, p.span(17..18)),
-                Op::new_value(p.span(18..20)),
+                Op::new_start(Node::Strikethrough, p.span(17..18)),
+                Op::new_value(p.span(18..19)),
+                Op::new_end(Node::Strikethrough, p.span(19..20)),
+                Op::new_value(p.span(20..22)),
                 Op::new_end(Node::Paragraph, Content::empty()),
-                Op::new_end(Node::Highlight, p.span(20..21)),
+                Op::new_end(Node::Highlight, p.span(22..23)),
             ]
         );
     }

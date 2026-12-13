@@ -54,8 +54,8 @@ impl Display for BoldNodes {
 
 /// # Bold
 ///
-/// Any token except [Terminator](type@crate::lexer::TokenKind::Terminator) surrounded by
-/// [Star](type@crate::lexer::TokenKind::Star) of length 2.
+/// Any token surrounded by [Star](type@crate::lexer::TokenKind::Star) of
+/// length 2. The content cannot contain a blank line.
 ///
 /// [Body](Bold::body) can contain one or more:
 ///
@@ -147,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn bold_with_terminator() {
+    fn bold_with_blank_line() {
         let bold = Bold::new(vec![BoldNodes::from("\n\n".to_string())]);
         assert_eq!(bold.to_string(), "**\\\n\n**");
     }

@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 /// # Code span
 ///
-/// Any characters except [Terminator](type@crate::lexer::TokenKind::Terminator) surrounded by a
-/// [Backtick](type@crate::lexer::TokenKind::Backtick) of length 1.
+/// Any characters surrounded by a [Backtick](type@crate::lexer::TokenKind::Backtick)
+/// of length 1. The content cannot contain a blank line.
 ///
 /// Example:
 ///
@@ -81,7 +81,7 @@ mod tests {
     }
 
     #[test]
-    fn code_span_with_terminator() {
+    fn code_span_with_blank_line() {
         let code_span = CodeSpan::new("anything even EOL\n\ncan be it\n");
         assert_eq!(
             code_span.to_string(),

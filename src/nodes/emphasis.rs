@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 /// # Emphasis
 ///
-/// Any token except [Terminator](type@crate::lexer::TokenKind::Terminator) surrounded by
-/// [Star](type@crate::lexer::TokenKind::Star).
+/// Any token surrounded by [Star](type@crate::lexer::TokenKind::Star). The content
+/// cannot contain a blank line.
 ///
 /// Example:
 ///
@@ -78,7 +78,7 @@ mod tests {
     }
 
     #[test]
-    fn emphasis_with_terminator() {
+    fn emphasis_with_blank_line() {
         let emphasis = Emphasis::new("Emphasis with newline\n\n");
         assert_eq!(emphasis.to_string(), "*Emphasis with newline\\\n\n*");
     }

@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 /// # Italic
 ///
-/// Any token except [Terminator](type@crate::lexer::TokenKind::Terminator) surrounded by
-/// [Underscore](type@crate::lexer::TokenKind::Underscore).
+/// Any token surrounded by [Underscore](type@crate::lexer::TokenKind::Underscore).
+/// The content cannot contain a blank line.
 ///
 /// Example:
 ///
@@ -77,7 +77,7 @@ mod tests {
     }
 
     #[test]
-    fn italic_with_terminator() {
+    fn italic_with_blank_line() {
         let italic = Italic::new("Italic can contain any token even \n\n can be it");
         assert_eq!(
             italic.to_string(),

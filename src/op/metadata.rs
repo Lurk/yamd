@@ -71,7 +71,7 @@ mod tests {
             p.ops,
             vec![
                 Op::new_start(Node::Metadata, Content::span(0..4)),
-                Op::new_value(Content::span(4..4)),
+                Op::new_value(Content::empty()),
                 Op::new_end(Node::Metadata, Content::span(4..7)),
             ],
         );

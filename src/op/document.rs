@@ -1,14 +1,11 @@
-use crate::{
-    lexer::{Token, TokenKind},
-    op::{
-        Content, Node, Op, Parser, code::code, collapsible::collapsible, embed::embed,
-        heading::heading, highlight::highlight, images::images, list::list, paragraph::paragraph,
-        parser::StopCondition, thematic_break::thematic_break,
-    },
+use crate::op::{
+    Content, Node, Op, Parser, code::code, collapsible::collapsible, embed::embed,
+    heading::heading, highlight::highlight, images::images, list::list, paragraph::paragraph,
+    parser::StopCondition, thematic_break::thematic_break,
 };
 
 /// Minimal fixture for each Node variant that parses as a standalone block outside
-/// `with_eof(Terminator)` in the document loop.
+/// `with_eof(BlankLine)` in the document loop.
 ///
 /// The exhaustive match is the point: adding a new `Node` variant triggers a compile
 /// error here, which forces you to decide whether it needs EOL-consumption coverage.
@@ -44,22 +41,18 @@ fn block_fixture(node: &Node) -> Option<&'static str> {
     }
 }
 
-fn is_terminator(t: &Token) -> bool {
-    t.kind == TokenKind::Terminator
-}
-
 pub fn document(p: &mut Parser) {
     p.ops.push(Op::new_start(Node::Document, Content::empty()));
 
     while !p.at_eof() {
         let before = p.pos;
 
-        if let Some(range) = p.eat(is_terminator) {
+        if let Some(range) = p.eat_line_ends() {
             let content = p.span(range);
             p.ops.push(Op::new_value(content));
         } else if code(p) || collapsible(p) || embed(p) || highlight(p) {
         } else {
-            p.with_eof(StopCondition::Terminator, |p| {
+            p.with_eof(StopCondition::BlankLine, |p| {
                 if !list(p, 0) && !images(p) && !thematic_break(p) && !heading(p) {
                     paragraph(p);
                 }
