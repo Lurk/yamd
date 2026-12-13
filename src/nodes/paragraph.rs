@@ -88,7 +88,7 @@ impl Display for ParagraphNodes {
 
 /// # Paragraph
 ///
-/// Any token until [Terminator](type@crate::lexer::TokenKind::Terminator) or end of input.
+/// Any token until a blank line or the end of the input.
 ///
 /// [Body](Paragraph::body) can contain one or more:
 ///
@@ -212,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn paragraph_with_terminator() {
+    fn paragraph_with_blank_line() {
         let paragraph = Paragraph::new(vec![ParagraphNodes::from("\n\n".to_string())]);
         assert_eq!(paragraph.to_string(), "\\\n\\\n");
     }

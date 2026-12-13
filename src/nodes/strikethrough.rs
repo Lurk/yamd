@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 /// # Strikethrough
 ///
-/// Any token except [Terminator](type@crate::lexer::TokenKind::Terminator) surrounded by
-/// [Tilde](type@crate::lexer::TokenKind::Tilde) of length 2.
+/// Any token surrounded by [Tilde](type@crate::lexer::TokenKind::Tilde) of length 2.
+/// The content cannot contain a blank line.
 ///
 /// Example:
 ///
@@ -83,7 +83,7 @@ mod tests {
     }
 
     #[test]
-    fn strikethrough_with_terminator() {
+    fn strikethrough_with_blank_line() {
         let strikethrough = Strikethrough::new("Strikethrough with terminator\n\n");
         assert_eq!(
             strikethrough.to_string(),

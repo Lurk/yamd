@@ -52,14 +52,15 @@ mod tests {
     }
 
     #[test]
-    fn terminator() {
+    fn stops_before_blank_line() {
         let mut p: Parser = "hello\n\nworld".into();
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             paragraph(p);
             assert_eq!(p.ops.first().unwrap().kind, OpKind::Start(Node::Paragraph));
             assert_eq!(p.ops.last().unwrap().kind, OpKind::End(Node::Paragraph));
             let (_, token) = p.peek().unwrap();
-            assert_eq!(token.kind, TokenKind::Terminator);
+            assert_eq!(token.kind, TokenKind::Eol);
+            assert!(!token.is_line_start);
         });
     }
 

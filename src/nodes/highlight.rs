@@ -19,8 +19,7 @@ use super::{Paragraph, paragraph::escape_leading_block_marker};
 /// [Space](type@crate::lexer::TokenKind::Space) and [Eol](type@crate::lexer::TokenKind::Eol).
 /// Can be omitted.
 ///
-/// [Title](Highlight::title) and [Icon](Highlight::icon) can not contain
-/// [Terminator](type@crate::lexer::TokenKind::Terminator).
+/// [Title](Highlight::title) and [Icon](Highlight::icon) cannot contain a line end.
 ///
 /// [Body](Highlight::body) is one or more [Paragraph]'s.
 ///

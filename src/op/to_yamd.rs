@@ -809,27 +809,38 @@ mod tests {
             .into()
         }
         let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
-            ("a\n\n\nb", vec![p("a"), p("\nb")]),
+            ("a\n\n\nb", vec![p("a"), p("b")]),
             ("a\n\n\n\nb", vec![p("a"), p("b")]),
             (
                 "# h\n\n\nx",
                 vec![
                     Heading::new(1, vec![String::from("h").into()]).into(),
-                    p("\nx"),
+                    p("x"),
                 ],
             ),
-            ("- a\n\n\n- b", vec![list("a"), p("\n- b")]),
-            ("\nx", vec![p("\nx")]),
+            ("- a\n\n\n- b", vec![list("a"), list("b")]),
+            ("\nx", vec![p("x")]),
             (
                 "```\nx\n```\n\n\ny",
-                vec![Code::new(None, "x").into(), p("\ny")],
+                vec![Code::new(None, "x").into(), p("y")],
             ),
             (
                 "{% T\na\n\n\nb\n%}",
-                vec![Collapsible::new("T", vec![p("a"), p("\nb")]).into()],
+                vec![Collapsible::new("T", vec![p("a"), p("b")]).into()],
             ),
-            ("!!\n\nx\n!!", vec![p("!!"), p("x\n!!")]),
+            (
+                "!!\n\nx\n!!",
+                vec![
+                    Highlight::new(
+                        None::<&str>,
+                        None::<&str>,
+                        vec![Paragraph::new(vec![String::from("x").into()])],
+                    )
+                    .into(),
+                ],
+            ),
             ("a\n", vec![p("a\n")]),
+            ("a\n\r\n\nb", vec![p("a"), p("b")]),
         ];
         for (input, expected) in cases {
             assert_eq!(deserialize(input).body, expected, "input: {input:?}");

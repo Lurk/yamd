@@ -90,7 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn image_with_terminator() {
+    fn image_with_blank_line() {
         let image = Image::new("alt\n\n", "src\n\n");
         assert_eq!(image.to_string(), "![alt\\\n\n](src\\\n\n)");
     }

@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn anchor_with_terminator() {
+    fn anchor_with_blank_line() {
         let anchor = Anchor::new("link\n\n", "url\n\n");
         assert_eq!(anchor.to_string(), "[link\\\n\n](url\\\n\n)");
     }

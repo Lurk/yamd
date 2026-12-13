@@ -7,11 +7,10 @@ use serde::{Deserialize, Serialize};
 ///
 /// Starts with [LeftCurlyBrace](type@crate::lexer::TokenKind::LeftCurlyBrace) of length 2.
 ///
-/// [Kind](Embed::kind) every token except [Terminator](type@crate::lexer::TokenKind::Terminator)
-/// until [Pipe](type@crate::lexer::TokenKind::Pipe).
+/// [Kind](Embed::kind) every token until [Pipe](type@crate::lexer::TokenKind::Pipe).
 ///
-/// [Args](Embed::args) every token except [Terminator](type@crate::lexer::TokenKind::Terminator)
-/// until [LeftCurlyBrace](type@crate::lexer::TokenKind::LeftCurlyBrace) of length 2.
+/// [Args](Embed::args) every token until
+/// [RightCurlyBrace](type@crate::lexer::TokenKind::RightCurlyBrace) of length 2.
 ///
 /// Examples:
 ///

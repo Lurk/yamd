@@ -1,10 +1,6 @@
 use crate::{
     lexer::Token,
-    op::{
-        Node, Op, Parser,
-        modifier::modifier,
-        parser::{eol, eol_or_terminator},
-    },
+    op::{Node, Op, Parser, modifier::modifier, parser::eol},
 };
 
 /// Parses a fenced block: an opening fence, an optional modifier to the line end, the body, and a
@@ -16,7 +12,7 @@ pub fn fenced(p: &mut Parser, node: Node, is_fence: impl Fn(&Token) -> bool + Co
         return false;
     };
 
-    let untagged_eol = p.eat(eol_or_terminator);
+    let untagged_eol = p.eat(eol);
     let start_content = p.span(fence.start..untagged_eol.as_ref().unwrap_or(&fence).end);
     p.ops.push(Op::new_start(node, start_content));
 

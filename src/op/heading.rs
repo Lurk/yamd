@@ -112,9 +112,9 @@ mod tests {
     }
 
     #[test]
-    fn with_terminator() {
+    fn with_blank_line() {
         let mut p: Parser = "## heading\n\ntext".into();
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             assert!(heading(p));
             assert_eq!(
                 p.ops,

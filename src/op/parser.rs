@@ -42,8 +42,9 @@ impl TryFrom<&Token> for ListKind {
 /// stop at their enclosing delimiter without consuming it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum StopCondition {
-    /// Double newline — separates block-level elements.
-    Terminator,
+    /// The line end before a blank line, or the line end of a blank line. Blank lines separate
+    /// blocks.
+    BlankLine,
     /// `%}` at line start — ends a collapsible block.
     CollapsibleEnd,
     /// `!!` (two bangs) at line start — ends a highlight block.
@@ -54,6 +55,11 @@ pub(crate) enum StopCondition {
 
 pub(crate) fn is_list_marker(t: &Token, kind: Option<ListKind>) -> bool {
     ListKind::try_from(t).is_ok_and(|k| kind.is_none_or(|want| k == want))
+}
+
+/// The line end of a line with no characters: the token before it is also a line end.
+fn is_blank_line(t: &Token) -> bool {
+    t.kind == TokenKind::Eol && t.is_line_start
 }
 
 fn is_space_1(t: &Token) -> bool {
@@ -99,7 +105,11 @@ fn at_list_boundary(p: &Parser, current_level: usize, max_level: usize, kind: Li
 impl StopCondition {
     fn matches(&self, token: &Token, parser: &Parser) -> bool {
         match self {
-            Self::Terminator => token.kind == TokenKind::Terminator,
+            Self::BlankLine => {
+                token.kind == TokenKind::Eol
+                    && (token.is_line_start
+                        || parser.tokens.get(parser.pos + 1).is_some_and(is_blank_line))
+            }
             Self::CollapsibleEnd => {
                 (token.kind == TokenKind::CollapsibleEnd && token.is_line_start)
                     || (token.kind == TokenKind::Eol
@@ -239,10 +249,17 @@ impl Parser<'_> {
         }
     }
 
-    /// Returns `true` if at a block boundary — either at logical EOF or at a [`Terminator`](StopCondition::Terminator) token.
+    /// Returns `true` at the logical end of the input or at a blank line.
     #[inline]
     pub(crate) fn at_block_boundary(&self) -> bool {
-        self.at_eof() || self.at(|t| t.kind == TokenKind::Terminator)
+        self.at_eof() || self.at(is_blank_line)
+    }
+
+    /// Eats one or more consecutive line ends: a block separator.
+    pub(crate) fn eat_line_ends(&mut self) -> Option<Range<usize>> {
+        let start = self.pos;
+        while self.eat(eol).is_some() {}
+        (self.pos > start).then_some(start..self.pos)
     }
 
     /// Scans forward from the current position looking for a token that satisfies `matcher`.
@@ -285,10 +302,6 @@ impl Parser<'_> {
     /// Returns the body content and the closing content. The closing content starts at the line
     /// end before the closing fence. This function makes the last op shorter, so each source byte
     /// is in only one op.
-    ///
-    /// This function uses bytes, not tokens. The lexer joins a line end and the blank line after
-    /// it into one [`Terminator`](TokenKind::Terminator). But only one line end is part of each
-    /// fence.
     pub(crate) fn split_fenced_body(
         &mut self,
         body: Range<usize>,
@@ -335,10 +348,6 @@ impl Parser<'_> {
 /// and [`Parser::at`].
 pub(crate) fn eol(t: &Token) -> bool {
     t.kind == TokenKind::Eol
-}
-
-pub(crate) fn eol_or_terminator(t: &Token) -> bool {
-    t.kind == TokenKind::Eol || t.kind == TokenKind::Terminator
 }
 
 /// Attempts to eat a sequence of tokens matching the given predicates in order.
@@ -461,7 +470,7 @@ mod tests {
     #[test]
     fn eat_until_eof_hit() {
         let mut p = Parser::from("hello\n\nworld");
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             let result = p.eat_until(|t: &Token| t.kind == TokenKind::Star);
             assert!(result.is_none());
             assert_eq!(p.pos, 0);
@@ -489,9 +498,9 @@ mod tests {
     }
 
     #[test]
-    fn at_eof_terminator_on_stack() {
+    fn at_eof_blank_line_on_stack() {
         let mut p = Parser::from("hello\n\nworld");
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             assert!(!p.at_eof());
             p.next();
             assert!(p.at_eof());
@@ -501,7 +510,7 @@ mod tests {
     #[test]
     fn eof_guard_pops_on_drop() {
         let mut p = Parser::from("hello\n\nworld");
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             p.next();
             assert!(p.at_eof());
         });
@@ -517,7 +526,7 @@ mod tests {
     #[test]
     fn nested_guards_pop_in_order() {
         let mut p = Parser::from("hello\n\nworld");
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             p.next();
             assert!(p.at_eof());
             p.with_eof(StopCondition::HighlightEnd, |p| {

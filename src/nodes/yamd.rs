@@ -119,7 +119,7 @@ impl Display for YamdNodes {
 /// - [Embed]
 /// - [Collapsible]
 ///
-/// Separated by [Terminator](type@crate::lexer::TokenKind::Terminator).
+/// One or more blank lines separate the nodes.
 ///
 /// Example:
 ///

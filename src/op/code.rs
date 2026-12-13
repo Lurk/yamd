@@ -106,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn terminator_in_the_middle_and_do_not_have_closing_token() {
+    fn blank_line_in_the_middle_and_do_not_have_closing_token() {
         let mut p: Parser = "```\nprintln!(\"hello\");\n\n\n``".into();
         assert!(!code(&mut p));
         assert!(p.ops.is_empty());

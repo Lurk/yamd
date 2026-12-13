@@ -5,7 +5,6 @@ pub fn random(length: usize, max_literal_len: usize) {
     let mut rng = rand::thread_rng();
     let t = TokenKind::Eol;
     match t {
-        TokenKind::Terminator => 0,
         TokenKind::Eol => 1,
         TokenKind::LeftCurlyBrace => 2,
         TokenKind::RightCurlyBrace => 3,

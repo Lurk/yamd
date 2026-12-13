@@ -54,24 +54,11 @@ impl<'input> Lexer<'input> {
         }
     }
 
-    fn eol_len_at(&self, at: usize) -> Option<usize> {
-        match *self.input.get(at)? {
-            b'\n' => Some(1),
-            b'\r' if self.input.get(at + 1) == Some(&b'\n') => Some(2),
-            _ => None,
-        }
-    }
-
     fn eol(&mut self, byte_index: usize, is_line_start: bool, len_in_bytes: usize) -> Token {
         self.at_line_start = true;
-        let mut end = byte_index + len_in_bytes;
-        let mut kind = TokenKind::Eol;
-        if let Some(next_len) = self.eol_len_at(end) {
-            end += next_len;
-            kind = TokenKind::Terminator;
-        }
+        let end = byte_index + len_in_bytes;
         self.pos = end;
-        Token::new(kind, byte_index..end, is_line_start)
+        Token::new(TokenKind::Eol, byte_index..end, is_line_start)
     }
 
     fn next_is(&mut self, byte: u8) -> bool {
@@ -355,7 +342,10 @@ mod tests {
     fn double_eol() {
         assert_eq!(
             Lexer::new("\n\n").collect::<Vec<_>>(),
-            vec![Token::new(TokenKind::Terminator, 0..2, true)]
+            vec![
+                Token::new(TokenKind::Eol, 0..1, true),
+                Token::new(TokenKind::Eol, 1..2, true)
+            ]
         );
     }
 
@@ -364,7 +354,8 @@ mod tests {
         assert_eq!(
             Lexer::new("\n\n\n").collect::<Vec<_>>(),
             vec![
-                Token::new(TokenKind::Terminator, 0..2, true),
+                Token::new(TokenKind::Eol, 0..1, true),
+                Token::new(TokenKind::Eol, 1..2, true),
                 Token::new(TokenKind::Eol, 2..3, true)
             ]
         );
@@ -382,7 +373,23 @@ mod tests {
     fn windows_double_eol() {
         assert_eq!(
             Lexer::new("\r\n\r\n").collect::<Vec<_>>(),
-            vec![Token::new(TokenKind::Terminator, 0..4, true)]
+            vec![
+                Token::new(TokenKind::Eol, 0..2, true),
+                Token::new(TokenKind::Eol, 2..4, true)
+            ]
+        );
+    }
+
+    #[test]
+    fn mixed_eol() {
+        assert_eq!(
+            Lexer::new("a\r\n\n\r\n").collect::<Vec<_>>(),
+            vec![
+                Token::new(TokenKind::Literal, 0..1, true),
+                Token::new(TokenKind::Eol, 1..3, false),
+                Token::new(TokenKind::Eol, 3..4, true),
+                Token::new(TokenKind::Eol, 4..6, true)
+            ]
         );
     }
 

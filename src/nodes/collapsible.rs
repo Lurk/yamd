@@ -9,9 +9,8 @@ use super::{YamdNodes, paragraph::escape_leading_block_marker};
 ///
 /// Starts with [CollapsibleStart](type@crate::lexer::TokenKind::CollapsibleStart).
 ///
-/// [Title](Collapsible::title) every token except
-/// [Terminator](type@crate::lexer::TokenKind::Terminator) between
-/// [space](type@crate::lexer::TokenKind::Space) and [EOL](type@crate::lexer::TokenKind::Eol)
+/// [Title](Collapsible::title) every token between [space](type@crate::lexer::TokenKind::Space)
+/// and [EOL](type@crate::lexer::TokenKind::Eol)
 ///
 /// [Body](Collapsible::body) Every token until [CollapsibleEnd](type@crate::lexer::TokenKind::CollapsibleEnd),
 /// nested collapsible are supported.

@@ -58,9 +58,9 @@ mod tests {
     }
 
     #[test]
-    fn terminator() {
+    fn blank_line() {
         let mut p: Parser = "*ha\n\nppy*".into();
-        p.with_eof(StopCondition::Terminator, |p| {
+        p.with_eof(StopCondition::BlankLine, |p| {
             assert!(!emphasis(p));
             assert!(p.ops.is_empty());
             assert_eq!(
