@@ -878,6 +878,20 @@ mod tests {
     }
 
     #[test]
+    fn embed_blank_line() {
+        fn para(s: &str) -> YamdNodes {
+            Paragraph::new(vec![String::from(s).into()]).into()
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("{{a\n\nb|c}}", vec![para("{{a"), para("b|c}}")]),
+            ("{{a|b\n\nc}}", vec![para("{{a|b"), para("c}}")]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn list_at_end_of_input_round_trips() {
         assert_eq!(deserialize("- a\n").to_string(), "- a\n");
     }

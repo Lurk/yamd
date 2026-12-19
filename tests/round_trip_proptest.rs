@@ -89,6 +89,12 @@ fn arb_block_text() -> impl Strategy<Value = String> {
     })
 }
 
+fn arb_embed_args() -> impl Strategy<Value = String> {
+    arb_block_text().prop_filter("embed args cannot contain a blank line", |s| {
+        !s.contains("\n\n")
+    })
+}
+
 fn arb_fenced_text() -> impl Strategy<Value = String> {
     prop_oneof![Just(String::new()), arb_text()]
 }
@@ -230,7 +236,7 @@ proptest! {
     #[test]
     fn embed_round_trip(
         kind in arb_inline_text(),
-        args in arb_block_text()
+        args in arb_embed_args()
     ) {
         let yamd = Yamd::new(None, vec![
             Embed::new(&kind, &args).into(),
@@ -348,7 +354,7 @@ fn arb_yamd_node() -> impl Strategy<Value = YamdNodes> {
         (proptest::option::of(arb_inline_text()), arb_fenced_text())
             .prop_map(|(l, c)| Code::new(l, c).into()),
         Just(ThematicBreak::new().into()),
-        (arb_inline_text(), arb_block_text()).prop_map(|(k, a)| Embed::new(k, a).into()),
+        (arb_inline_text(), arb_embed_args()).prop_map(|(k, a)| Embed::new(k, a).into()),
     ]
 }
 
