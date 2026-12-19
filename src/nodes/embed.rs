@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 /// The [args](Embed::args) are every token before the
 /// [RightCurlyBrace](type@crate::lexer::TokenKind::RightCurlyBrace) of length 2.
 ///
+/// The kind and the args cannot contain a blank line. If a blank line occurs before the closing
+/// `}}`, the text is not an embed.
+///
 /// Examples:
 ///
 /// ```text
