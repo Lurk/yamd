@@ -1,6 +1,9 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{Node, Op, Parser, parser::eol},
+    op::{
+        Node, Op, Parser,
+        parser::{StopCondition, eol},
+    },
 };
 
 fn is_left_curly2(t: &Token) -> bool {
@@ -21,12 +24,13 @@ pub fn embed(p: &mut Parser) -> bool {
         return false;
     };
 
-    let Some((lhs_range, sep_range)) = p.eat_until(is_pipe) else {
-        p.pos = start;
-        return false;
-    };
-
-    let Some((rhs_range, close_range)) = p.eat_until(is_right_curly2) else {
+    let Some((lhs_range, sep_range, rhs_range, close_range)) =
+        p.with_eof(StopCondition::BlankLine, |p| {
+            let (lhs, sep) = p.eat_until(is_pipe)?;
+            let (rhs, close) = p.eat_until(is_right_curly2)?;
+            Some((lhs, sep, rhs, close))
+        })
+    else {
         p.pos = start;
         return false;
     };
@@ -57,7 +61,7 @@ pub fn embed(p: &mut Parser) -> bool {
 mod tests {
     use crate::{
         lexer::{Token, TokenKind},
-        op::{Node, Op, Parser, embed::embed, parser::StopCondition},
+        op::{Node, Op, Parser, embed::embed},
     };
 
     #[test]
@@ -79,14 +83,9 @@ mod tests {
     #[test]
     fn blank_line() {
         let mut p: Parser = "{{\n\n|path}}".into();
-        p.with_eof(StopCondition::BlankLine, |p| {
-            assert!(!embed(p));
-            assert!(p.ops.is_empty());
-            assert_eq!(
-                p.peek(),
-                Some((0, &Token::new(TokenKind::LeftCurlyBrace, 0..2, true),))
-            );
-        });
+        assert!(!embed(&mut p));
+        assert!(p.ops.is_empty());
+        assert_eq!(p.pos, 0);
     }
 
     #[test]

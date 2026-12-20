@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 4898e328603a3f6ab478d086b1c51c8533145b86a1695a0d953d298a7e10a14c # shrinks to kind = "0", args = "*\n\n- "
+cc 31149fb74117642389c2b432d38dfe3efeb3a91f0f95ff3a946402b737ed38a3 # shrinks to title = "0", body = [Embed(Embed { kind: "a", args: "*\n\n*" })]
+cc 908a55da2c13fb01bce3cabce077a549a96a6afba8a2fce98b64dcd0d7311468 # shrinks to yamd = Yamd { metadata: None, body: [Embed(Embed { kind: "0", args: "*\n\n- " })] }
