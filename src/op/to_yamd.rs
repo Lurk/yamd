@@ -767,6 +767,26 @@ mod tests {
     }
 
     #[test]
+    fn fence_with_text_after_it_is_body() {
+        let code_cases = [
+            ("```\na\n``` x\nb\n```", "a\n``` x\nb"),
+            ("```\na\n```md\n```", "a\n```md"),
+            ("```\na\n``` \n```", "a\n``` "),
+        ];
+        for (input, expected) in code_cases {
+            assert_eq!(
+                deserialize(input).body,
+                vec![Code::new(None, expected).into()],
+                "input: {input:?}"
+            );
+        }
+        assert_eq!(
+            deserialize("---\na\n--- x\nb\n---").metadata,
+            Some(Metadata::new(None, "a\n--- x\nb"))
+        );
+    }
+
+    #[test]
     fn metadata_closing_fence_must_end_its_line() {
         assert_eq!(deserialize("---\nk\n---rest").metadata, None);
     }

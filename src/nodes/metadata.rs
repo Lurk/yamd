@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 ///
 /// The opening fence is a [Minus](type@crate::lexer::TokenKind::Minus) of length 3. An optional
 /// [lang](Metadata::lang) and an [EOL](type@crate::lexer::TokenKind::Eol) follow it. The closing
-/// fence is a [Minus](type@crate::lexer::TokenKind::Minus) of length 3 at the start of a line.
+/// fence is a [Minus](type@crate::lexer::TokenKind::Minus) of length 3 at the start of a line, with
+/// nothing after it on its line. A fence with more text on its line is part of the body.
 ///
 /// YAMD does not parse the [body](Metadata::body). The [lang](Metadata::lang) tells applications
 /// and editors how to read the body.

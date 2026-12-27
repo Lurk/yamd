@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 /// The opening fence is a [Backtick](type@crate::lexer::TokenKind::Backtick) of length 3 at the
 /// start of a line. An optional [lang](Code::lang) and an [EOL](type@crate::lexer::TokenKind::Eol)
 /// follow it. The closing fence is a [Backtick](type@crate::lexer::TokenKind::Backtick) of length 3
-/// at the start of a line.
+/// at the start of a line, with nothing after it on its line. A fence with more text on its line is
+/// part of the code.
 ///
 /// YAMD does not parse the [code](Code::code). The [lang](Code::lang) tells applications and
 /// editors how to read the code.
