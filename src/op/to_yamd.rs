@@ -689,6 +689,22 @@ mod tests {
     }
 
     #[test]
+    fn thematic_break_ends_its_line() {
+        fn para(s: &str) -> YamdNodes {
+            Paragraph::new(vec![String::from(s).into()]).into()
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("-----a", vec![para("-----a")]),
+            ("----- ", vec![para("----- ")]),
+            ("-----\nb", vec![ThematicBreak::new().into(), para("b")]),
+            ("-----\r\n", vec![ThematicBreak::new().into()]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn metadata_test() {
         let input = "---\ntitle: test\n---\n\nhello";
         let ops = parse(input);

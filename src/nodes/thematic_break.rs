@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 
 /// # Thematic Break
 ///
-/// [Minus](type@crate::lexer::TokenKind::Minus) with length five.
+/// [Minus](type@crate::lexer::TokenKind::Minus) with length five at the start of a line, with
+/// nothing after it on its line.
 ///
 /// Example:
 /// ```text
