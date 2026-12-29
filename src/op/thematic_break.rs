@@ -1,6 +1,6 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{Content, Node, Op, Parser},
+    op::{Content, Node, Op, Parser, parser::eol},
 };
 
 fn is_dash(t: &Token) -> bool {
@@ -11,6 +11,10 @@ pub fn thematic_break(p: &mut Parser) -> bool {
     let Some(range) = p.eat(is_dash) else {
         return false;
     };
+    if !p.get(p.pos).is_none_or(eol) {
+        p.pos = range.start;
+        return false;
+    }
     let content = p.span(range);
     let empty = Content::empty();
     p.ops
@@ -36,6 +40,14 @@ mod tests {
                 Op::new_end(Node::ThematicBreak, Content::empty()),
             ]
         );
+    }
+
+    #[test]
+    fn text_after_dashes() {
+        let mut p = "-----a".into();
+        assert!(!thematic_break(&mut p));
+        assert!(p.ops.is_empty());
+        assert_eq!(p.pos, 0);
     }
 
     #[test]
