@@ -689,6 +689,29 @@ mod tests {
     }
 
     #[test]
+    fn heading_ends_at_line_end() {
+        fn h(body: Vec<HeadingNodes>) -> YamdNodes {
+            Heading::new(1, body).into()
+        }
+        fn text(s: &str) -> HeadingNodes {
+            String::from(s).into()
+        }
+        fn para(s: &str) -> YamdNodes {
+            Paragraph::new(vec![String::from(s).into()]).into()
+        }
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            ("# a\nb", vec![h(vec![text("a")]), para("b")]),
+            ("# a\r\n# b", vec![h(vec![text("a")]), h(vec![text("b")])]),
+            ("# a\n", vec![h(vec![text("a")])]),
+            ("# a\\\nb", vec![h(vec![text("a\nb")])]),
+            ("# [a\nb](c)", vec![h(vec![text("[a")]), para("b](c)")]),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn thematic_break_ends_its_line() {
         fn para(s: &str) -> YamdNodes {
             Paragraph::new(vec![String::from(s).into()]).into()

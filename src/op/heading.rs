@@ -1,6 +1,10 @@
 use crate::{
     lexer::{Token, TokenKind},
-    op::{Content, Node, Op, Parser, anchor::anchor, parser::eat_seq},
+    op::{
+        Content, Node, Op, Parser,
+        anchor::anchor,
+        parser::{StopCondition, eat_seq},
+    },
 };
 
 fn is_hash(t: &Token) -> bool {
@@ -18,28 +22,30 @@ pub fn heading(p: &mut Parser) -> bool {
     let start_content = p.span(start_range);
     p.ops.push(Op::new_start(Node::Heading, start_content));
 
-    let mut text_start: Option<usize> = None;
-    while let Some((pos, _)) = p.peek() {
-        if p.at_eof() {
-            break;
-        } else {
-            let before_pos = p.pos;
-            let before_snap = p.ops.len();
-            if anchor(p) {
-                if let Some(s) = text_start.take() {
-                    let content = p.span(s..before_pos);
-                    p.ops.insert(before_snap, Op::new_value(content));
-                }
+    p.with_eof(StopCondition::LineEnd, |p| {
+        let mut text_start: Option<usize> = None;
+        while let Some((pos, _)) = p.peek() {
+            if p.at_eof() {
+                break;
             } else {
-                text_start.get_or_insert(pos);
-                p.next();
+                let before_pos = p.pos;
+                let before_snap = p.ops.len();
+                if anchor(p) {
+                    if let Some(s) = text_start.take() {
+                        let content = p.span(s..before_pos);
+                        p.ops.insert(before_snap, Op::new_value(content));
+                    }
+                } else {
+                    text_start.get_or_insert(pos);
+                    p.next();
+                }
             }
         }
-    }
-    if let Some(s) = text_start {
-        let content = p.span(s..p.pos);
-        p.ops.push(Op::new_value(content));
-    }
+        if let Some(s) = text_start {
+            let content = p.span(s..p.pos);
+            p.ops.push(Op::new_value(content));
+        }
+    });
     p.ops.push(Op::new_end(Node::Heading, Content::empty()));
 
     true
@@ -152,7 +158,7 @@ mod tests {
     }
 
     #[test]
-    fn new_line_check() {
+    fn stops_at_line_end() {
         let mut p: Parser = "## heading [a](u) text\n ".into();
         assert!(heading(&mut p));
         assert_eq!(
@@ -168,10 +174,11 @@ mod tests {
                 Op::new_value(p.span(7..8)),
                 Op::new_end(Node::Destination, p.span(8..9)),
                 Op::new_end(Node::Anchor, Content::empty()),
-                Op::new_value(p.span(9..13)),
+                Op::new_value(p.span(9..11)),
                 Op::new_end(Node::Heading, Content::empty()),
             ]
         );
+        assert_eq!(p.pos, 11);
     }
 
     #[test]
