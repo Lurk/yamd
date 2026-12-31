@@ -45,6 +45,8 @@ pub(crate) enum StopCondition {
     /// The line end before a blank line, or the line end of a blank line. Blank lines separate
     /// blocks.
     BlankLine,
+    /// Ends a one-line construct. Matches each line end.
+    LineEnd,
     /// Ends a collapsible block. Matches `%}` at a line start, and the line end directly before
     /// that `%}`.
     CollapsibleEnd,
@@ -122,6 +124,7 @@ impl StopCondition {
                     && (token.is_line_start
                         || parser.tokens.get(parser.pos + 1).is_some_and(is_blank_line))
             }
+            Self::LineEnd => token.kind == TokenKind::Eol,
             Self::CollapsibleEnd => {
                 (token.kind == TokenKind::CollapsibleEnd && token.is_line_start)
                     || (token.kind == TokenKind::Eol

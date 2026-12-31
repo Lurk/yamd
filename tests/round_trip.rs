@@ -38,6 +38,11 @@ fn highlight_body_with_double_bang() {
 }
 
 #[test]
+fn heading_text_with_line_end() {
+    round_trip_block(Heading::new(1, vec![HeadingNodes::from("a\nb\n\nc".to_string())]).into());
+}
+
+#[test]
 fn paragraph_text_with_terminator() {
     round_trip_inline(ParagraphNodes::from("text\n\nmore".to_string()));
 }

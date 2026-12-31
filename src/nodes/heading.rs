@@ -33,7 +33,7 @@ impl Display for HeadingNodes {
                     f,
                     "{}",
                     text.replace("\\", "\\\\")
-                        .replace("\n\n", "\\\n\n")
+                        .replace("\n", "\\\n")
                         .replace("#", "\\#")
                 )
             }
@@ -45,7 +45,8 @@ impl Display for HeadingNodes {
 /// # Heading
 ///
 /// Starts with [Hash](type@crate::lexer::TokenKind::Hash) of length < 7, followed by
-/// [Space](type@crate::lexer::TokenKind::Space).
+/// [Space](type@crate::lexer::TokenKind::Space). Ends at the end of its line. The next line starts a
+/// new block.
 ///
 /// [Level](Heading::level) is determined by the amount of [Hash](type@crate::lexer::TokenKind::Hash)'es
 /// before [Space](type@crate::lexer::TokenKind::Space).
