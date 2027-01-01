@@ -7,8 +7,8 @@ use super::Image;
 
 /// # Images
 ///
-/// One or more [Image]'s separated by [EOL](type@crate::lexer::TokenKind::Eol). There is
-/// no 1:1 match for that in HTML.
+/// Two or more [Image]s, each on its own line. The block ends at the first line that is not an
+/// image, and that line starts a new block. There is no 1:1 match for that in HTML.
 ///
 /// Example:
 ///

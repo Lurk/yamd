@@ -174,6 +174,7 @@ pub(crate) fn escape_leading_block_marker(s: String) -> String {
         || s.starts_with("# ")
         || s.starts_with("!!")
         || s.starts_with("---")
+        || s.starts_with("![")
     {
         format!("\\{}", s)
     } else {

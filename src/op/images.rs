@@ -1,19 +1,10 @@
 use crate::op::{Content, Node, Op, Parser, image::image};
 
 pub fn images(p: &mut Parser) -> bool {
-    let start = p.pos;
     let snap = p.ops.len();
     let mut count = 0;
-    while p.peek().is_some() {
-        if image(p) {
-            count += 1;
-        } else if p.at_eof() {
-            break;
-        } else {
-            p.pos = start;
-            p.ops.truncate(snap);
-            return false;
-        }
+    while image(p) {
+        count += 1;
     }
 
     if count > 1 {
@@ -26,10 +17,7 @@ pub fn images(p: &mut Parser) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        lexer::{Token, TokenKind},
-        op::{Content, Node, Op, images::images},
-    };
+    use crate::op::{Content, Node, Op, images::images};
 
     #[test]
     fn happy_path() {
@@ -61,17 +49,6 @@ mod tests {
     }
 
     #[test]
-    fn not_an_anchor() {
-        let mut p = "![a](u)\n!!foo".into();
-        assert!(!images(&mut p));
-        assert!(p.ops.is_empty());
-        assert_eq!(
-            p.peek(),
-            Some((0, &Token::new(TokenKind::Bang, 0..1, true)))
-        );
-    }
-
-    #[test]
     fn no_images_at_all() {
         let mut p = "not an image".into();
         assert!(!images(&mut p));
@@ -80,14 +57,23 @@ mod tests {
     }
 
     #[test]
-    fn text_after_image_fails() {
-        let mut p = "![a](u)\n![a](u)fasdf".into();
-        assert!(!images(&mut p));
-        assert!(p.ops.is_empty());
+    fn stops_at_line_that_is_not_an_image() {
+        let mut p = "![a](u)\n![a](u)x".into();
+        assert!(images(&mut p));
         assert_eq!(
-            p.peek(),
-            Some((0, &Token::new(TokenKind::Bang, 0..1, true)))
+            p.ops,
+            vec![
+                Op::new_start(Node::Image, p.span(0..1)),
+                Op::new_start(Node::Title, p.span(1..2)),
+                Op::new_value(p.span(2..3)),
+                Op::new_end(Node::Title, p.span(3..4)),
+                Op::new_start(Node::Destination, p.span(4..5)),
+                Op::new_value(p.span(5..6)),
+                Op::new_end(Node::Destination, p.span(6..7)),
+                Op::new_end(Node::Image, p.span(7..8)),
+            ]
         );
+        assert_eq!(p.pos, 8);
     }
 
     #[test]
