@@ -3,7 +3,7 @@ use crate::{
     op::{Node, Op, Parser},
 };
 
-fn is_left_bracket(t: &Token) -> bool {
+pub(crate) fn is_left_bracket(t: &Token) -> bool {
     t.kind == TokenKind::LeftSquareBracket && t.range.len() == 1
 }
 
