@@ -307,6 +307,32 @@ impl Parser {
         None
     }
 
+    /// Parses a run of text and inline constructs. Stops at a stop condition or before a token
+    /// that satisfies `until`. Each token that starts no construct becomes part of a text
+    /// [`Value`](crate::op::OpKind::Value).
+    pub(crate) fn inline_run(
+        &mut self,
+        until: impl Fn(&Token) -> bool,
+        inline: impl Fn(&mut Parser) -> bool,
+    ) {
+        let mut text_start: Option<usize> = None;
+        while !self.at_eof() && !self.at(&until) {
+            let pos = self.pos;
+            let snap = self.ops.len();
+            if inline(self) {
+                if let Some(start) = text_start.take() {
+                    self.ops.insert(snap, Op::new_value(self.span(start..pos)));
+                }
+            } else {
+                text_start.get_or_insert(pos);
+                self.next();
+            }
+        }
+        if let Some(start) = text_start {
+            self.ops.push(Op::new_value(self.span(start..self.pos)));
+        }
+    }
+
     /// Converts a token index range into [`Content`]
     #[inline]
     pub(crate) fn span(&self, range: Range<usize>) -> Content {
@@ -346,6 +372,23 @@ pub(crate) use eat_seq;
 mod tests {
     use super::*;
     use crate::lexer::TokenKind;
+
+    #[test]
+    fn inline_run_puts_text_around_constructs() {
+        let mut p = Parser::from("a _b_ c*d");
+        p.inline_run(|t| t.kind == TokenKind::Star, crate::op::italic::italic);
+        assert_eq!(
+            p.ops,
+            vec![
+                Op::new_value(p.span(0..1)),
+                Op::new_start(Node::Italic, p.span(1..2)),
+                Op::new_value(p.span(2..3)),
+                Op::new_end(Node::Italic, p.span(3..4)),
+                Op::new_value(p.span(4..6)),
+            ]
+        );
+        assert_eq!(p.pos, 6);
+    }
 
     #[test]
     fn eat_matches_and_consumes() {

@@ -5,27 +5,10 @@ use crate::op::{
 
 pub fn paragraph(p: &mut Parser) {
     p.ops.push(Op::new_start(Node::Paragraph, Content::empty()));
-    let mut text_start: Option<usize> = None;
-    while !p.at_eof() {
-        let pos = p.pos;
-        let snap = p.ops.len();
-        let matched =
-            strikethrough(p) || italic(p) || bold(p) || anchor(p) || code_span(p) || emphasis(p);
-        if matched {
-            if let Some(start) = text_start.take() {
-                let content = p.span(start..pos);
-                p.ops.insert(snap, Op::new_value(content));
-            }
-        } else {
-            text_start.get_or_insert(p.pos);
-            p.next();
-        }
-    }
-
-    if let Some(start) = text_start {
-        let content = p.span(start..p.pos);
-        p.ops.push(Op::new_value(content));
-    }
+    p.inline_run(
+        |_| false,
+        |p| anchor(p) || code_span(p) || bold(p) || italic(p) || emphasis(p) || strikethrough(p),
+    );
     p.ops.push(Op::new_end(Node::Paragraph, Content::empty()));
 }
 

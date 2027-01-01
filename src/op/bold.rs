@@ -16,41 +16,14 @@ pub fn bold(p: &mut Parser) -> bool {
     let start_content = p.span(start_range);
     p.ops.push(Op::new_start(Node::Bold, start_content));
 
-    let mut text_start: Option<usize> = None;
-    let mut found_end = false;
-
-    while let Some((pos, _)) = p.peek() {
-        if p.at_eof() {
-            break;
-        } else if let Some(end_range) = p.eat(is_star2) {
-            if let Some(s) = text_start.take() {
-                let content = p.span(s..pos);
-                p.ops.push(Op::new_value(content));
-            }
+    p.inline_run(is_star2, |p| strikethrough(p) || italic(p));
+    if !p.at_eof() {
+        if let Some(end_range) = p.eat(is_star2) {
             let end_content = p.span(end_range);
             p.ops.push(Op::new_end(Node::Bold, end_content));
-            found_end = true;
-            break;
-        } else {
-            let before_pos = p.pos;
-            let before_snap = p.ops.len();
-            let matched = strikethrough(p) || italic(p);
-            if matched {
-                if let Some(s) = text_start.take() {
-                    let content = p.span(s..before_pos);
-                    p.ops.insert(before_snap, Op::new_value(content));
-                }
-            } else {
-                text_start.get_or_insert(pos);
-                p.next();
-            }
+            return true;
         }
     }
-
-    if found_end {
-        return true;
-    }
-
     p.pos = start;
     p.ops.truncate(snap);
     false

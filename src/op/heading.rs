@@ -22,30 +22,7 @@ pub fn heading(p: &mut Parser) -> bool {
     let start_content = p.span(start_range);
     p.ops.push(Op::new_start(Node::Heading, start_content));
 
-    p.with_eof(StopCondition::LineEnd, |p| {
-        let mut text_start: Option<usize> = None;
-        while let Some((pos, _)) = p.peek() {
-            if p.at_eof() {
-                break;
-            } else {
-                let before_pos = p.pos;
-                let before_snap = p.ops.len();
-                if anchor(p) {
-                    if let Some(s) = text_start.take() {
-                        let content = p.span(s..before_pos);
-                        p.ops.insert(before_snap, Op::new_value(content));
-                    }
-                } else {
-                    text_start.get_or_insert(pos);
-                    p.next();
-                }
-            }
-        }
-        if let Some(s) = text_start {
-            let content = p.span(s..p.pos);
-            p.ops.push(Op::new_value(content));
-        }
-    });
+    p.with_eof(StopCondition::LineEnd, |p| p.inline_run(|_| false, anchor));
     p.ops.push(Op::new_end(Node::Heading, Content::empty()));
 
     true

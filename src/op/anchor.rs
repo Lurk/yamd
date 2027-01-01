@@ -1,6 +1,13 @@
-use crate::op::{Content, Node, Op, Parser, destination::destination, title::title};
+use crate::op::{
+    Content, Node, Op, Parser,
+    destination::destination,
+    title::{is_left_bracket, title},
+};
 
 pub fn anchor(p: &mut Parser) -> bool {
+    if !p.at(is_left_bracket) {
+        return false;
+    }
     let start = p.pos;
     let snap = p.ops.len();
     p.ops.push(Op::new_start(Node::Anchor, Content::empty()));
