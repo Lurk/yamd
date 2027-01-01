@@ -712,6 +712,29 @@ mod tests {
     }
 
     #[test]
+    fn images_end_at_first_other_line() {
+        let cases: Vec<(&str, Vec<YamdNodes>)> = vec![
+            (
+                "![a](b)\nc",
+                vec![
+                    Image::new("a", "b").into(),
+                    Paragraph::new(vec![String::from("c").into()]).into(),
+                ],
+            ),
+            (
+                "![a](b)\n![c](d)\n# e",
+                vec![
+                    Images::new(vec![Image::new("a", "b"), Image::new("c", "d")]).into(),
+                    Heading::new(1, vec![String::from("e").into()]).into(),
+                ],
+            ),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(deserialize(input).body, expected, "input: {input:?}");
+        }
+    }
+
+    #[test]
     fn thematic_break_ends_its_line() {
         fn para(s: &str) -> YamdNodes {
             Paragraph::new(vec![String::from(s).into()]).into()

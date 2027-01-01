@@ -1,7 +1,7 @@
 use yamd::deserialize;
 use yamd::nodes::{
-    Bold, BoldNodes, Code, CodeSpan, Collapsible, Heading, HeadingNodes, Highlight, Italic, List,
-    ListItem, ListTypes, Metadata, Paragraph, ParagraphNodes, ThematicBreak, Yamd, YamdNodes,
+    Anchor, Bold, BoldNodes, Code, CodeSpan, Collapsible, Heading, HeadingNodes, Highlight, Italic,
+    List, ListItem, ListTypes, Metadata, Paragraph, ParagraphNodes, ThematicBreak, Yamd, YamdNodes,
 };
 
 fn round_trip(yamd: &Yamd) {
@@ -40,6 +40,18 @@ fn highlight_body_with_double_bang() {
 #[test]
 fn heading_text_with_line_end() {
     round_trip_block(Heading::new(1, vec![HeadingNodes::from("a\nb\n\nc".to_string())]).into());
+}
+
+#[test]
+fn paragraph_that_starts_like_an_image() {
+    round_trip_block(
+        Paragraph::new(vec![
+            ParagraphNodes::from("!".to_string()),
+            Anchor::new("a", "b").into(),
+            ParagraphNodes::from("\nc".to_string()),
+        ])
+        .into(),
+    );
 }
 
 #[test]
